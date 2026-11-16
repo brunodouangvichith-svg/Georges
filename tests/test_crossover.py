@@ -64,6 +64,12 @@ class TestGoldenCross:
         extended = crossover_closes + [crossover_closes[-1] * 1.001] * 5
         assert detect_golden_cross(make_df(extended)) == []
 
+    def test_no_match_on_a_falling_series(self):
+        # Miroir de `TestDeathCross.test_no_match_on_a_rising_series` : une
+        # série qui ne fait que baisser ne produit jamais de croisement
+        # haussier.
+        assert detect_golden_cross(make_df(_DOWN_CLOSES)) == []
+
 
 class TestDeathCross:
     def test_detects_death_cross_at_crossover_bar(self):
@@ -83,3 +89,27 @@ class TestDeathCross:
         # Mauvais contexte de tendance : une série qui ne fait que monter ne
         # produit jamais de croisement baissier.
         assert detect_death_cross(make_df(_UP_CLOSES)) == []
+
+    def test_no_match_once_past_the_crossover_bar(self):
+        # Miroir de `TestGoldenCross.test_no_match_once_past_the_crossover_bar` :
+        # une fois le croisement baissier passé, SMA50 reste sous SMA200
+        # pendant des barres supplémentaires sans nouveau croisement -> plus
+        # de détection.
+        crossover_closes = _closes_up_to_crossover(_DOWN_CLOSES, bullish=False)
+        extended = crossover_closes + [crossover_closes[-1] * 0.999] * 5
+        assert detect_death_cross(make_df(extended)) == []
+
+
+class TestMissingData:
+    def test_no_match_when_last_close_is_nan(self):
+        # Pile le minimum d'historique requis (SMA_LONG + 1 barres) mais
+        # dernière clôture NaN : sma50 et sma200 valent NaN à la dernière
+        # barre, le garde-fou `pd.isna` doit sortir [] au lieu de comparer
+        # des NaN (toute comparaison avec NaN étant fausse, un croisement ne
+        # serait de toute façon jamais détecté — mais on vérifie ici que le
+        # raccourci ne lève pas et que les deux détecteurs restent muets).
+        closes = ramp(100, 120, SMA_LONG) + [float("nan")]
+        assert len(closes) == SMA_LONG + 1
+        df = make_df(closes)
+        assert detect_golden_cross(df) == []
+        assert detect_death_cross(df) == []
