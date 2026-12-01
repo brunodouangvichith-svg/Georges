@@ -71,7 +71,11 @@ def fetch_price(code: str) -> dict | None:
             time.sleep(RETRY_DELAY_SECONDS * attempt)
             continue
 
-        payload = response.json()
+        try:
+            payload = response.json()
+        except ValueError:
+            logger.warning("Réponse OilPriceAPI illisible pour %s", code)
+            return None
         data = payload.get("data")
         if not data or "price" not in data:
             logger.warning("Réponse OilPriceAPI sans prix exploitable pour %s : %s", code, payload)
