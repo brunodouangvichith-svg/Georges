@@ -119,7 +119,7 @@ export default function Cac40Panel({ query }) {
                   ))}
                 </select>
               </label>
-              <span>
+              <span role="status">
                 {visible.length} / {rows.length} valeurs
               </span>
             </div>
@@ -127,7 +127,7 @@ export default function Cac40Panel({ query }) {
           {rows.length === 0 ? (
             <Message>Aucune valeur du CAC 40 en base.</Message>
           ) : (
-            <div className="overflow-x-auto gd-scrollbar">
+            <div className="overflow-x-auto gd-scrollbar" tabIndex={0} role="region" aria-label="Valeurs du CAC 40">
               <table className="w-full text-[12.5px] border-collapse" style={{ minWidth: 560 }}>
                 <caption className="sr-only">Valeurs du CAC 40</caption>
                 <thead>
@@ -140,9 +140,9 @@ export default function Cac40Panel({ query }) {
                         className={`py-1.5 px-2 font-medium border-b ${c.align === "right" ? "text-right" : "text-left"}`}
                         style={{ borderColor: "var(--hairline)", color: "var(--text-dim)" }}
                       >
-                        <button type="button" onClick={() => toggleSort(c.key)} className="font-medium cursor-pointer" style={{ color: "inherit" }}>
+                        <button type="button" onClick={() => toggleSort(c.key)} className="font-medium cursor-pointer py-1" style={{ color: "inherit", minHeight: 24 }}>
                           {c.label}
-                          {sort.key === c.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}
+                          <span aria-hidden="true">{sort.key === c.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}</span>
                         </button>
                       </th>
                     ))}
@@ -165,10 +165,11 @@ export default function Cac40Panel({ query }) {
                           type="button"
                           aria-expanded={!collapsed[g.key]}
                           onClick={() => setCollapsed((c) => ({ ...c, [g.key]: !c[g.key] }))}
-                          className="cursor-pointer font-medium"
-                          style={{ color: "inherit" }}
+                          className="cursor-pointer font-medium py-1"
+                          style={{ color: "inherit", minHeight: 24 }}
                         >
-                          {collapsed[g.key] ? "▸" : "▾"} {g.label} ({g.rows.length})
+                          <span aria-hidden="true">{collapsed[g.key] ? "▸" : "▾"} </span>
+                          {g.label} ({g.rows.length})
                         </button>
                       </th>
                     </tr>
