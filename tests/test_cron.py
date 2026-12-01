@@ -64,7 +64,6 @@ def test_all_cron_routes_require_the_secret_and_schedule_their_job(monkeypatch):
         ("/cron/fundamentals", "_run_fundamentals", "fundamentals"),
         ("/cron/george-veille", "_run_george_veille", "george-veille"),
         ("/cron/geopolitical-veille", "_run_geopolitical_veille", "geopolitical-veille"),
-        ("/cron/jane-veille-web", "_run_jane_veille_web", "jane-veille-web"),
         ("/cron/price-history-and-detection", "_run_price_history_and_detection", "price-history-and-detection"),
         ("/cron/confidence-model-training", "_run_confidence_model_training", "confidence-model-training"),
     ]

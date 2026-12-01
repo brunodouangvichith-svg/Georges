@@ -7,7 +7,7 @@ depuis le 13 octobre 2026 (voir CLAUDE.md), ce qui a arrêté tous les jobs
 planifiés (`daily_bond_yields.yml`, `daily_energy_import.yml`,
 `daily_fundamentals_import.yml`, `daily_george_veille.yml`,
 `weekly_geopolitical_veille.yml`, `weekly_confidence_model_training.yml`,
-`weekly_jane_veille_web.yml`, `price_history_and_detection.yml`). Ce
+`price_history_and_detection.yml`; `weekly_jane_veille_web.yml`, retiré depuis). Ce
 Worker Cloudflare (Cron Triggers, **gratuit**, pas de carte bancaire
 requise pour ce niveau d'usage) les remplace en appelant les nouveaux
 endpoints `POST /cron/*` de l'API (`api/routers/cron.py`), à des horaires

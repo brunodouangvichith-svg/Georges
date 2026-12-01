@@ -4,7 +4,7 @@ mettre à jour ses connaissances en continue... scope : entreprises du Cac 40
 et midcac 60 et aussi les entreprises du secteur des biocarburants et des
 gaz renouvelables". Même discipline "recherche web réelle (Tavily) + synthèse
 multi-sources Mistral, pas de scraping site-spécifique" que
-`agents/jane_veille.py:collect_veille_web` — voir sa docstring pour le
+`collect_veille_web` (retirée, ancien `agents/jane_veille.py`) — voir sa docstring pour le
 raisonnement complet (Tavily remplace le besoin de Playwright/Scrapy jamais
 ajouté au projet).
 
@@ -97,7 +97,7 @@ def _all_companies(db: Session) -> list[dict]:
 
 def _pick_daily_companies(db: Session, n: int = COMPANIES_PER_RUN) -> list[dict]:
     """Rotation déterministe sans état à mémoriser nulle part (même principe
-    que `agents/jane_veille.py:_pick_weekly_topic`) : le jour de l'année
+    que `_pick_weekly_topic` (retirée, ancien `agents/jane_veille.py`)) : le jour de l'année
     choisit la tranche de `n` entreprises, donc l'univers complet est couvert
     en environ `len(_all_companies()) / n` jours sans avoir besoin de suivre
     "la dernière entreprise traitée" en base. Tranche circulaire (module la
@@ -120,7 +120,7 @@ def collect_company_news(db, engine, scope: dict | None) -> list[tuple[str, list
     n'en ont pas, `symbol=None`).
 
     Recherche Tavily + synthèse multi-sources Mistral en un seul appel —
-    même discipline "accurate" que `agents/jane_veille.py:collect_veille_web`
+    même discipline "accurate" que `collect_veille_web` (retirée, ancien `agents/jane_veille.py`)
     (voir sa docstring) : les résultats indépendants sont fournis ensemble,
     le prompt système (`agents/prompts/george_veille_system.txt`) priorise
     ce qui est confirmé par plusieurs sources et signale les désaccords/faits
