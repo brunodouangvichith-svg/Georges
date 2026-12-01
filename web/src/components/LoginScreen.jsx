@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../api/supabaseClient";
+import Logo from "./Logo";
 
 // Écran de connexion — affiché par AuthGate.jsx tant qu'aucune session
 // Supabase n'existe (portail d'accès simple, Phase 9, voir CLAUDE.md
@@ -64,9 +65,7 @@ export default function LoginScreen() {
         className="md:w-1/2 flex flex-col justify-center px-8 py-10 md:px-[6vw] text-white"
         style={{ background: "linear-gradient(180deg, #2c3f6e 0%, #17203a 55%, #0f1626 100%)" }}
       >
-        <div className="display font-bold text-[30px] tracking-tight mb-5">
-          George<span style={{ color: "#7fa4f0" }}>.</span>
-        </div>
+        <Logo size={44} className="text-[30px] mb-5" dotColor="#7fa4f0" />
         <h1 className="display text-[19px] md:text-[22px] leading-snug max-w-[420px] mb-8" style={{ color: "#dbe5fb" }}>
           George transforme le bruit des marchés en décisions lisibles, justifiées et laissées à votre jugement.
         </h1>
