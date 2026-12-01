@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../api/supabaseClient";
 import { marketStatus } from "../lib/marketStatus";
 import InstallBar from "./InstallBar";
+import Logo from "./Logo";
 
 const NAV = [
   { key: "univers", label: "Univers", icon: "◆" },
@@ -25,9 +26,7 @@ export default function Layout({ view, setView, children }) {
   return (
     <div className="gd-shell">
       <header className="gd-header">
-        <div className="display font-bold text-[19px] tracking-tight">
-          George<span style={{ color: "var(--accent)" }}>.</span>
-        </div>
+        <Logo size={26} className="text-[19px]" />
         <nav className="gd-topnav" aria-label="Écrans">
           {NAV.map((item) => (
             <button
