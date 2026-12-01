@@ -44,3 +44,6 @@ Thumbs.db
 
 # Configuration Claude Code locale/personnelle (hooks, permissions propres à cette machine)
 .claude/settings.local.json
+
+# Sortie de graphify (régénérable, ~8 Mo)
+graphify-out/
