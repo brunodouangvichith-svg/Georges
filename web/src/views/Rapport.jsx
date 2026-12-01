@@ -35,7 +35,7 @@ function Panel({ title, children, right, className = "" }) {
   );
 }
 
-function Kpi({ label, value, sub, color, now }) {
+function Kpi({ label, value, sub, color }) {
   return (
     <div className="border rounded-[10px] p-3 flex flex-col gap-1 min-w-0" style={{ borderColor: "var(--hairline)", background: "var(--panel)" }}>
       <div className="text-[10.5px] uppercase tracking-wider" style={{ color: "var(--text-dim)" }}>
@@ -47,11 +47,6 @@ function Kpi({ label, value, sub, color, now }) {
       {sub && (
         <div className="text-[11.5px]" style={{ color: "var(--text-dim)" }}>
           {sub}
-        </div>
-      )}
-      {now && (
-        <div className="text-[11.5px]" style={{ color: "var(--warning)" }}>
-          Valeur actuelle : {now}
         </div>
       )}
     </div>
@@ -80,23 +75,22 @@ export default function Rapport() {
   const sourceNumbers = useMemo(() => new Set((data?.sources ?? []).map((s) => s.n)), [data]);
   const brent = data?.energy?.find((e) => e.code === "BRENT_CRUDE_USD");
 
-  // Valeurs obligataires actuelles (GET /bonds), rappelées seulement si elles
-  // diffèrent (à la précision affichée) de celles figées dans le rapport. Un
-  // cache plus ancien que le rapport (dates ISO, comparables comme du texte)
-  // n'est jamais présenté comme actuel.
+  // Valeurs obligataires actuelles (GET /bonds) : ce sont elles qui s'affichent
+  // dans les deux cartes OAT et spread. Un cache plus ancien que le rapport (dates
+  // ISO, comparables comme du texte) n'est jamais présenté comme actuel, et si
+  // GET /bonds échoue on retombe sur les valeurs figées du rapport, étiquetées
+  // « Au jour du rapport ».
   const bondCard = (instrument) => bonds.data?.cards?.find((c) => c.instrument === instrument);
   const oatNow = bondCard("OAT_FR_10Y");
   const bundNow = bondCard("BUND_DE_10Y");
   const spreadNow = bonds.data?.spread_oat_bund_bps;
-  const outdated = oatNow?.observed_at < data?.risk.oat_observed_at;
-  const comparable = data && !bonds.isError && !outdated;
-  const oatChanged = comparable && oatNow?.value_pct != null && nf(oatNow.value_pct) !== nf(data.risk.oat_10y_pct);
-  const spreadChanged = comparable && spreadNow != null && nf(spreadNow, 0) !== nf(data.risk.spread_oat_bund_bps, 0);
-  const unavailable = bonds.isError ? "indisponible" : null;
+  const usable = data && !bonds.isError && !(oatNow?.observed_at < data.risk.oat_observed_at);
+  const oatCurrent = usable && oatNow?.value_pct != null;
+  const spreadCurrent = usable && spreadNow != null;
   const spreadDates =
     oatNow?.observed_at === bundNow?.observed_at
       ? `au ${dateFr(oatNow?.observed_at)}`
-      : `(OAT au ${dateFr(oatNow?.observed_at)}, Bund au ${dateFr(bundNow?.observed_at)})`;
+      : `OAT au ${dateFr(oatNow?.observed_at)}, Bund au ${dateFr(bundNow?.observed_at)}`;
 
   return (
     <div className="h-full overflow-y-auto gd-scrollbar">
@@ -192,8 +186,28 @@ export default function Rapport() {
                 sub={data.cac40_index ? `${signed(data.cac40_index.week_change_pct)} sur 5 séances · clôture du ${dateFr(data.cac40_index.as_of)}` : "Clôture indisponible"}
                 color={data.cac40_index ? undefined : "var(--text-dim)"}
               />
-              <Kpi label="OAT France 10 ans" value={data.risk.oat_10y_pct == null ? "—" : `${nf(data.risk.oat_10y_pct)} %`} sub={data.risk.oat_observed_at ? `Au jour du rapport · observé le ${dateFr(data.risk.oat_observed_at)}` : "Indisponible"} now={oatChanged ? `${nf(oatNow.value_pct)} % au ${dateFr(oatNow.observed_at)}` : unavailable} />
-              <Kpi label="Spread OAT-Bund" value={data.risk.spread_oat_bund_bps == null ? "—" : `${signed(data.risk.spread_oat_bund_bps, " pb", 0)}`} sub={data.risk.bund_10y_pct == null ? "Bund indisponible" : `Au jour du rapport · Bund 10 ans ${nf(data.risk.bund_10y_pct)} %`} now={spreadChanged ? `${signed(spreadNow, " pb", 0)} ${spreadDates}` : unavailable} />
+              <Kpi
+                label="OAT France 10 ans"
+                value={oatCurrent ? `${nf(oatNow.value_pct)} %` : data.risk.oat_10y_pct == null ? "—" : `${nf(data.risk.oat_10y_pct)} %`}
+                sub={
+                  oatCurrent
+                    ? `Valeur actuelle · observé le ${dateFr(oatNow.observed_at)}`
+                    : data.risk.oat_observed_at
+                      ? `Au jour du rapport · observé le ${dateFr(data.risk.oat_observed_at)}`
+                      : "Indisponible"
+                }
+              />
+              <Kpi
+                label="Spread OAT-Bund"
+                value={spreadCurrent ? signed(spreadNow, " pb", 0) : data.risk.spread_oat_bund_bps == null ? "—" : signed(data.risk.spread_oat_bund_bps, " pb", 0)}
+                sub={
+                  spreadCurrent
+                    ? `Valeur actuelle · ${bundNow?.value_pct != null ? `Bund 10 ans ${nf(bundNow.value_pct)} % · ` : ""}${spreadDates}`
+                    : data.risk.bund_10y_pct == null
+                      ? "Bund indisponible"
+                      : `Au jour du rapport · Bund 10 ans ${nf(data.risk.bund_10y_pct)} %`
+                }
+              />
               <Kpi label="Brent" value={brent ? `${nf(brent.price)} $` : "—"} sub={brent ? `Au ${dateFr(brent.as_of)}${brent.change_24h_pct == null ? "" : ` · ${signed(brent.change_24h_pct)} sur 24 h`}` : "Indisponible"} />
             </div>
 
