@@ -223,6 +223,8 @@ def test_generate_report_end_to_end(database_url, monkeypatch):
                 ],
             )
 
+        calls = []
+        monkeypatch.setattr(strategic_report, "refresh_bond_yields", lambda: calls.append(1))
         monkeypatch.setattr(strategic_report, "fetch_cac40_index", lambda: {"close": 7934.7, "as_of": "2026-10-15", "week_change_pct": 1.68, "source": "test"})
         monkeypatch.setattr(strategic_report, "fetch_web_sources", lambda: [{"n": 1, "theme": "CAC 40", "titre": "T", "url": "https://ex.com", "extrait": "x"}])
         captured = {}
@@ -235,6 +237,7 @@ def test_generate_report_end_to_end(database_url, monkeypatch):
 
         first_id = strategic_report.generate_report(session_factory)
         second_id = strategic_report.generate_report(session_factory)
+        assert len(calls) == 2  # les taux sont rafraîchis avant chaque génération
 
         with session_factory() as db:
             first = db.get(StrategicReport, first_id)
@@ -298,3 +301,13 @@ def test_generation_job_uses_a_dedicated_unpooled_engine(monkeypatch):
     strategic_reports._run_generation_job()
     assert seen["pool"] is NullPool and seen["url"] == deps.engine.url
     assert strategic_reports._state["status"] == "done" and strategic_reports._state["report_id"] == 7
+
+
+def test_refresh_bond_yields_never_blocks_the_report(monkeypatch):
+    import ingestion.bond_yields as bond_yields
+
+    def boom():
+        raise RuntimeError("FRED injoignable")
+
+    monkeypatch.setattr(bond_yields, "run", boom)
+    strategic_report.refresh_bond_yields()  # ne lève pas

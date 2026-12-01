@@ -86,6 +86,9 @@ export default function Rapport() {
   const spreadNow = bonds.data?.spread_oat_bund_bps;
   const usable = data && !bonds.isError && !(oatNow?.observed_at < data.risk.oat_observed_at);
   const oatCurrent = usable && oatNow?.value_pct != null;
+  // Taux plus récents que ceux sur lesquels le rapport a été rédigé : son bandeau
+  // de risque et son commentaire ne sont plus à jour (dates ISO, comparables comme du texte).
+  const stale = usable && oatNow?.observed_at > data.risk.oat_observed_at;
   const spreadCurrent = usable && spreadNow != null;
   const spreadDates =
     oatNow?.observed_at === bundNow?.observed_at
@@ -160,6 +163,13 @@ export default function Rapport() {
 
         {data && (
           <>
+            {stale && (
+              <div role="status" className="border rounded-[10px] p-3 text-[12.5px]" style={{ borderColor: "var(--warning)", color: "var(--warning)", background: "var(--panel)" }}>
+                Le commentaire et le bandeau de risque ci-dessous ont été rédigés avec des taux au {dateFr(data.risk.oat_observed_at)} ; de nouveaux taux sont
+                disponibles (OAT au {dateFr(oatNow.observed_at)}). Génère un nouveau rapport pour que George analyse les valeurs actuelles.
+              </div>
+            )}
+
             {/* Indicateur de risque */}
             <section aria-label="Risque obligataire français" className="border rounded-[10px] p-4 flex flex-wrap items-center gap-4" style={{ borderColor: risk.color, background: "var(--panel)" }}>
               <div className="flex flex-col gap-1">

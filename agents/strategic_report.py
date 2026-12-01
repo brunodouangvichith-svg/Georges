@@ -363,10 +363,26 @@ def write_narrative(llm_context: dict) -> tuple[str, str | None]:
 # ----------------------------------------------------------------- orchestration
 
 
+def refresh_bond_yields() -> None:
+    """Rafraîchit les taux OAT/Bund/Treasuries juste avant de figer le rapport :
+    sans cela, il reprenait les dernières valeurs en base, donc celles du dernier
+    import quotidien, parfois plus anciennes que la source. Un échec n'empêche pas
+    le rapport (il garde alors les dernières valeurs connues, dont la date est
+    affichée), mais il est journalisé."""
+    from ingestion import bond_yields
+
+    try:
+        bond_yields.run()
+    except Exception:  # noqa: BLE001 - enrichissement : ne doit jamais bloquer la génération
+        logger.warning("Rafraîchissement des taux impossible avant le rapport", exc_info=True)
+
+
 def generate_report(session_factory, now: datetime.datetime | None = None) -> int:
     """Génère, enregistre et renvoie l'id d'un nouveau rapport."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     today = now.date()
+
+    refresh_bond_yields()
 
     with session_factory() as db:
         context = gather_db_context(db, today)
