@@ -32,14 +32,10 @@ def find_pattern_for_decision(db: Session, decision: Decision) -> PatternDetecte
     return db.execute(stmt).scalars().first()
 
 
-def explain_decision(db: Session, decision: Decision, jane_note: str | None = None) -> str:
-    """`jane_note` : note de second avis de `agents.jane.second_opinion`,
-    déjà générée par un appel LLM distinct — voir la contrainte du prompt
-    Phase 4 (« Jane relit le dossier complet ... appelée juste avant la
-    génération de l'explication finale par George »)."""
+def explain_decision(db: Session, decision: Decision) -> str:
     security = db.get(Security, decision.symbol)
     pattern = find_pattern_for_decision(db, decision)
-    context = decision_context(decision, pattern, security, jane_note)
+    context = decision_context(decision, pattern, security)
     system_prompt = mistral_client.load_system_prompt("explainer_system.txt")
     user_message = json.dumps(context, ensure_ascii=False)
     return mistral_client.complete(system_prompt, user_message, model=mistral_client.MODEL_SMALL)

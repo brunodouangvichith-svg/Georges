@@ -307,7 +307,7 @@ def answer_question(db: Session, question: str) -> str:
     # ne sont qu'une information générale sans passer par son moteur de
     # détection — jamais présentées comme équivalentes. Un échec de
     # recherche web (pas de clé, Tavily indisponible) dégrade vers une liste
-    # vide, comme pour `agents/jane.py:ask`.
+    # vide, de même partout où elle est utilisée.
     web_results: list[dict] = []
     if not snapshots:
         biofuel_company = _find_biofuel_company(question)

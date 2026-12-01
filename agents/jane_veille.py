@@ -1,8 +1,9 @@
 """Sous-agent de veille méthodologique de Jane (Phase 7) — résume un contenu
 déjà récupéré (article, page de référence, note, ou diagramme photographié)
 et l'ajoute à `jane_knowledge` (`agents/jane_knowledge.py`), pour un
-enrichissement continu du savoir sur lequel s'appuie
-`agents.jane.second_opinion` (voir `agents/jane.py`).
+enrichissement continu du savoir sur lequel s'appuie `/chat`
+(`agents/chat.py`). Les rôles de second avis et d'Ask Jane (`agents/jane.py`)
+ont été décommissionnés ; cette veille reste.
 
 Décision de scope (MVP, même discipline que `agents/collectors/synthesis.py`
 remplaçant EDGAR) : ce module ne scrape pas lui-même Investopedia/BabyPips/

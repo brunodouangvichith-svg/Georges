@@ -1,4 +1,4 @@
-"""Recherche web réelle pour Jane (`agents/jane.py:ask`) quand sa base de
+"""Recherche web réelle (Tavily) pour `/chat` et la veille quand la base de
 connaissances indexée (`jane_knowledge`) ne couvre pas la question posée —
 demandé directement par l'utilisateur, ad hoc, pas une phase du roadmap.
 
@@ -14,9 +14,9 @@ LLM lui-même.
 absente renvoie une liste vide (repli optionnel, même convention que
 `DEEPSEEK_API_KEY` dans `mistral_client.py`) ; un échec réseau/API réel lève
 `WebSearchUnavailableError`, à charge de l'appelant de décider si c'est
-bloquant ou non (dans `agents/jane.py:ask`, ce n'est pas le cas — une
+bloquant ou non (dans `agents/chat.py`, ce n'est pas le cas — une
 recherche web ratée dégrade simplement vers "pas de résultats web", elle ne
-fait jamais échouer toute la réponse de Jane)."""
+fait jamais échouer toute la réponse)."""
 import os
 
 import httpx
@@ -27,7 +27,7 @@ MAX_RESULTS = 5
 
 class WebSearchUnavailableError(RuntimeError):
     """Clé API manquante en usage direct, ou service Tavily injoignable/en
-    erreur. `agents/jane.py:ask` traite cette exception comme "pas de
+    erreur. `agents/chat.py` traite cette exception comme "pas de
     résultats web" plutôt que de la laisser remonter — voir sa docstring."""
 
 

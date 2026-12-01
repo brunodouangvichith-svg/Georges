@@ -104,7 +104,11 @@ class DecisionOutcome(Base):
 
 
 class JaneSecondOpinion(Base):
-    """Note de second avis de Jane pour une décision (`agents.jane.second_opinion`),
+    """DÉCOMMISSIONNÉE : plus rien n'écrit dans cette table (Jane a été retirée).
+    Le modèle et la table restent pour conserver les notes déjà enregistrées ; les
+    supprimer demande une migration dédiée, non faite.
+
+    Note de second avis de Jane pour une décision (`agents.jane.second_opinion`),
     persistée à chaque appel — jusqu'ici générée à la volée par
     `POST /decisions/{id}/explanation` et jamais conservée. Une table plutôt
     qu'une colonne sur `Decision` : le second avis peut être redemandé
@@ -191,7 +195,7 @@ class JaneKnowledge(Base):
     `agents/jane_veille.py`), indexée par embedding comme `reports` mais un
     concept distinct de `pattern_candidates` : ici du savoir général
     (définition, méthodologie, mesure de performance...) réutilisé comme
-    contexte RAG par `agents.jane.second_opinion`, jamais une figure
+    contexte RAG par `agents/chat.py`, jamais une figure
     chartiste candidate à backtester.
 
     Amorcée une fois avec le contenu de `Jane_Synthese_Connaissances.md`

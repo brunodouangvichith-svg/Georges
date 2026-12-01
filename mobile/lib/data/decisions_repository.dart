@@ -30,11 +30,10 @@ class DecisionsRepository {
 
   /// Appel LLM (Mistral côté backend) — timeout allongé, voir
   /// lib/core/api_client.dart pour la justification.
-  Future<Explanation> explain(int decisionId, {bool includeSecondOpinion = false}) async {
+  Future<Explanation> explain(int decisionId) async {
     final client = _ref.read(apiClientProvider);
     final json = await client.post(
       '/decisions/$decisionId/explanation',
-      body: {'include_second_opinion': includeSecondOpinion},
       receiveTimeout: const Duration(seconds: 90),
     );
     return Explanation.fromJson(json as Map<String, dynamic>);

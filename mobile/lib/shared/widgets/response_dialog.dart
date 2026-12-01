@@ -58,7 +58,7 @@ class _ResponseDialog extends ConsumerStatefulWidget {
   final double? takeProfit;
   final double? stopLoss;
   // Partage par email désactivé pour les réponses sans rapport avec un titre
-  // suivi (ex. Ask Jane) — le graphique/titre associé de ShareRepository
+  // suivi — le graphique/titre associé de ShareRepository
   // n'aurait aucun sens à joindre.
   final bool shareable;
 
