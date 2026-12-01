@@ -32,6 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from agents import mistral_client, web_search
+from agents.collectors import eurostat
 from agents.web_search import WebSearchUnavailableError
 from engine.compute_bond_yields import build_dashboard_summary
 from engine.strategic_risk import bond_risk_level, risk_criteria
@@ -232,6 +233,31 @@ def fetch_cac40_index() -> dict | None:
         return None
 
 
+def fetch_france_macro() -> dict:
+    """Inflation (IPCH, glissement annuel) et dette publique (% du PIB) de la
+    France via Eurostat. Chaque série vaut `None` en cas d'échec : le rapport
+    l'affiche comme indisponible plutôt que d'inventer. `prc_hicp_minr` (base
+    ECOICOP 2) remplace `prc_hicp_manr`, figé à 2025-12."""
+    series = {
+        "inflation": ("prc_hicp_minr", {"unit": "RCH_A", "coicop18": "TOTAL", "lang": "en", "sinceTimePeriod": _since(months=6)}),
+        "debt": (
+            "gov_10q_ggdebt",
+            {"sector": "S13", "na_item": "GD", "unit": "PC_GDP", "lang": "en", "sinceTimePeriod": _since(months=24)},
+        ),
+    }
+    out: dict = {}
+    for key, (dataset, params) in series.items():
+        item = eurostat.fetch_eurostat_series(dataset, "FR", params, label=key, source_name="Eurostat", unit="%")
+        out[key] = None if item is None else {"value": item.value, "as_of": item.observed_at, "source": "Eurostat"}
+    return out
+
+
+def _since(months: int) -> str:
+    d = datetime.date.today().replace(day=1)
+    total = d.year * 12 + d.month - 1 - months
+    return f"{total // 12}-{total % 12 + 1:02d}"
+
+
 def fetch_web_sources() -> list[dict]:
     """Extraits web numérotés `n` (1, 2, …), dédupliqués par URL. Une requête
     en échec est ignorée, jamais bloquante."""
@@ -325,6 +351,7 @@ def build_llm_context(data: dict) -> dict:
         "indicateur_risque_obligataire": data["risk"],
         "obligations": data["bonds"],
         "energie": data["energy"],
+        "macro_france": data.get("macro"),
         "indice_cac40": data["cac40_index"],
         "decisions_george_par_type": by_decision,
         "plus_fortes_baisses_5_seances": [{"valeur": r["name"], "variation_pct": r["week_change_pct"]} for r in movers[:5]],
@@ -388,6 +415,7 @@ def generate_report(session_factory, now: datetime.datetime | None = None) -> in
         context = gather_db_context(db, today)
 
     cac40_index = fetch_cac40_index()
+    macro = fetch_france_macro()
     sources = fetch_web_sources()
 
     risk = compute_risk(context["bonds"])
@@ -398,6 +426,7 @@ def generate_report(session_factory, now: datetime.datetime | None = None) -> in
         "bonds": context["bonds"],
         "energy": context["energy"],
         "cac40_index": cac40_index,
+        "macro": macro,
         "prices_as_of": max((p["as_of"] for p in context["prices"].values()), default=None),
         "geopolitics_france": context["geopolitics_france"],
         "sources": sources,

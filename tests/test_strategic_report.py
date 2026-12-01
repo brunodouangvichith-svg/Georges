@@ -226,6 +226,7 @@ def test_generate_report_end_to_end(database_url, monkeypatch):
         calls = []
         monkeypatch.setattr(strategic_report, "refresh_bond_yields", lambda: calls.append(1))
         monkeypatch.setattr(strategic_report, "fetch_cac40_index", lambda: {"close": 7934.7, "as_of": "2026-10-15", "week_change_pct": 1.68, "source": "test"})
+        monkeypatch.setattr(strategic_report, "fetch_france_macro", lambda: {"inflation": {"value": 3.2, "as_of": "2026-11", "source": "test"}, "debt": None})
         monkeypatch.setattr(strategic_report, "fetch_web_sources", lambda: [{"n": 1, "theme": "CAC 40", "titre": "T", "url": "https://ex.com", "extrait": "x"}])
         captured = {}
 

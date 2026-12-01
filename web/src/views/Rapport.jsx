@@ -73,7 +73,8 @@ export default function Rapport() {
   const data = report?.data;
   const risk = RISK[report?.risk_level] ?? RISK.indetermine;
   const sourceNumbers = useMemo(() => new Set((data?.sources ?? []).map((s) => s.n)), [data]);
-  const brent = data?.energy?.find((e) => e.code === "BRENT_CRUDE_USD");
+  const inflation = data?.macro?.inflation;
+  const debt = data?.macro?.debt;
 
   // Valeurs obligataires actuelles (GET /bonds) : ce sont elles qui s'affichent
   // dans les deux cartes OAT et spread. Un cache plus ancien que le rapport (dates
@@ -218,7 +219,16 @@ export default function Rapport() {
                       : `Au jour du rapport · Bund 10 ans ${nf(data.risk.bund_10y_pct)} %`
                 }
               />
-              <Kpi label="Brent" value={brent ? `${nf(brent.price)} $` : "—"} sub={brent ? `Au ${dateFr(brent.as_of)}${brent.change_24h_pct == null ? "" : ` · ${signed(brent.change_24h_pct)} sur 24 h`}` : "Indisponible"} />
+              <Kpi
+                label="Inflation France"
+                value={inflation ? `${nf(inflation.value)} %` : "—"}
+                sub={inflation ? `Sur un an (IPCH) · ${inflation.as_of}` : "Indisponible"}
+              />
+              <Kpi
+                label="Dette de l'État"
+                value={debt ? `${nf(debt.value)} % du PIB` : "—"}
+                sub={debt ? `Administrations publiques · ${debt.as_of}` : "Indisponible"}
+              />
             </div>
 
             {/* Commentaire */}
