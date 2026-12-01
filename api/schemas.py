@@ -276,30 +276,8 @@ class ChatResponse(BaseModel):
     answer: str
 
 
-class JaneAskRequest(BaseModel):
-    question: str
-
-
-class JaneAskResponse(BaseModel):
-    answer: str
-
-
-class ExplanationRequest(BaseModel):
-    include_second_opinion: bool = False
-
-
 class ExplanationResponse(BaseModel):
     explanation: str
-    second_opinion: str | None = None
-
-
-class JaneSecondOpinionOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    decision_id: int
-    content: str
-    created_at: datetime
 
 
 class ReportRequest(BaseModel):

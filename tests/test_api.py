@@ -903,10 +903,9 @@ def _get_decision_id(client) -> int:
 
 def test_decision_explanation_cites_real_numbers(client, mock_llm):
     decision_id = _get_decision_id(client)
-    resp = client.post(f"/decisions/{decision_id}/explanation", json={"include_second_opinion": False})
+    resp = client.post(f"/decisions/{decision_id}/explanation", json={})
     assert resp.status_code == 200
     body = resp.json()
-    assert body["second_opinion"] is None
     assert "129.0" in body["explanation"]
     assert "140.0" in body["explanation"]
     assert "77.0" in body["explanation"]
@@ -916,120 +915,9 @@ def test_decision_explanation_cites_real_numbers(client, mock_llm):
     assert "Bull Flag" in body["explanation"]
 
 
-def test_decision_explanation_is_reformulated_by_jane(client, mock_llm):
-    """`explanation` passe toujours par `agents.jane.reformulate_formal`
-    (une passe de style demandée par l'utilisateur pour l'écran « George
-    explique », sans rapport avec le second avis de `second_opinion`
-    ci-dessous) -- le client Mistral factice imbrique le texte précédent
-    dans son "echo", donc le tag de modèle de George doit apparaître deux
-    fois (l'explication brute, puis la reformulation) sans qu'aucun chiffre
-    réel ne soit perdu au passage."""
-    decision_id = _get_decision_id(client)
-    resp = client.post(f"/decisions/{decision_id}/explanation", json={"include_second_opinion": False})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["explanation"].count("mistral-small-latest") == 2
-    assert "129.0" in body["explanation"]
-    assert body["second_opinion"] is None
-
-
-def test_decision_explanation_with_second_opinion_calls_jane_first(client, mock_llm):
-    decision_id = _get_decision_id(client)
-    resp = client.post(f"/decisions/{decision_id}/explanation", json={"include_second_opinion": True})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["second_opinion"] is not None
-    assert "mistral-large-latest" in body["second_opinion"]  # appel LLM distinct, modèle de Jane
-    # George arbitre : sa propre explication (mistral-small-latest) doit
-    # recevoir la note de Jane dans son contexte, pas seulement Jane
-    # elle-même produire une note isolée.
-    assert "mistral-small-latest" in body["explanation"]
-    assert "mistral-large-latest" in body["explanation"]
-
-
 def test_decision_explanation_unknown_decision_returns_404(client, mock_llm):
-    resp = client.post("/decisions/999999/explanation", json={"include_second_opinion": False})
+    resp = client.post("/decisions/999999/explanation", json={})
     assert resp.status_code == 404
-
-
-def test_second_opinions_are_persisted_and_listed_most_recent_first(client, mock_llm):
-    """Chaque appel avec `include_second_opinion=True` doit désormais écrire
-    une ligne dans `jane_second_opinions` (jusqu'ici générée à la volée et
-    jamais conservée) — vérifié ici en bout en bout via l'endpoint de
-    lecture plutôt qu'en inspectant la base directement."""
-    decision_id = _get_decision_id(client)
-
-    first = client.post(f"/decisions/{decision_id}/explanation", json={"include_second_opinion": True})
-    second = client.post(f"/decisions/{decision_id}/explanation", json={"include_second_opinion": True})
-    assert first.status_code == 200 and second.status_code == 200
-
-    resp = client.get(f"/decisions/{decision_id}/second-opinions")
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["total"] == 2
-    assert len(body["items"]) == 2
-    # Les deux appels renvoient le même texte factice (`_fake_complete` échote
-    # le contexte reçu) -- le point vérifié ici est bien la persistance et
-    # l'ordre (plus récent en premier), pas le contenu du texte lui-même.
-    assert body["items"][0]["content"] == first.json()["second_opinion"]
-    assert body["items"][0]["decision_id"] == decision_id
-    assert body["items"][0]["created_at"] >= body["items"][1]["created_at"]
-
-
-def test_second_opinions_list_is_empty_when_never_requested(client):
-    decision_id = _get_decision_id(client)
-    resp = client.get(f"/decisions/{decision_id}/second-opinions")
-    assert resp.status_code == 200
-    assert resp.json() == {"items": [], "total": 0, "limit": 50, "offset": 0}
-
-
-def test_second_opinions_unknown_decision_returns_404(client):
-    resp = client.get("/decisions/999999/second-opinions")
-    assert resp.status_code == 404
-
-
-def test_ask_jane_answers_via_janes_own_model(client, mock_llm):
-    """Bouton flottant « Ask Jane » de l'écran Univers mobile — vérifie que
-    la question posée atteint bien le LLM et que c'est Jane (`mistral-large-
-    latest`), pas George, qui répond."""
-    resp = client.post("/jane/ask", json={"question": "Qu'est-ce que le ratio de Sharpe ?"})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert "mistral-large-latest" in body["answer"]
-    assert "ratio de Sharpe" in body["answer"]
-
-
-def test_ask_jane_with_no_indexed_knowledge_still_answers(client, mock_llm):
-    """Aucune connaissance indexée dans cette base de test fraîche —
-    `connaissances_pertinentes` doit malgré tout atteindre le LLM, vide
-    plutôt que de faire échouer l'appel. `TAVILY_API_KEY` n'est pas
-    configurée dans cet environnement de test, donc `resultats_web` est vide
-    aussi (repli web silencieusement inactif, pas d'appel réseau)."""
-    resp = client.post("/jane/ask", json={"question": "Question hors sujet"})
-    assert resp.status_code == 200
-    assert '"connaissances_pertinentes": []' in resp.json()["answer"]
-    assert '"resultats_web": []' in resp.json()["answer"]
-
-
-def test_ask_jane_falls_back_to_web_search_results(client, mock_llm, monkeypatch):
-    """Avec `TAVILY_API_KEY` configurée, `agents.jane.ask` doit fournir les
-    résultats web au LLM en plus de `connaissances_pertinentes` — c'est au
-    prompt système, pas à Python, de choisir laquelle des deux sources
-    utiliser (voir `agents/jane.py:ask`, `jane_knowledge.search_jane_knowledge`
-    n'a pas de seuil de pertinence)."""
-    monkeypatch.setenv("TAVILY_API_KEY", "tvly-test")
-    monkeypatch.setattr(
-        web_search,
-        "search",
-        lambda query, max_results=web_search.MAX_RESULTS: [
-            {"titre": "MACD (Investopedia)", "extrait": "Moving average convergence/divergence...", "url": "https://example.com/macd"}
-        ],
-    )
-    resp = client.post("/jane/ask", json={"question": "Qu'est-ce que le MACD ?"})
-    assert resp.status_code == 200
-    answer = resp.json()["answer"]
-    assert "MACD (Investopedia)" in answer
-    assert "https://example.com/macd" in answer
 
 
 def test_create_report_for_basket_cites_real_data(client, mock_llm):

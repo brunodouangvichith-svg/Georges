@@ -132,8 +132,7 @@ def complete(
     `allow_fallback=False` désactive ce repli et laisse `MistralUnavailableError`
     remonter immédiatement — nécessaire pour les appelants dont le contrat est
     justement de dégrader vite plutôt que d'attendre un second fournisseur
-    (voir `agents/jane.py:reformulate_formal` et
-    `agents/email_formatter.py:format_email_body`, dont la docstring dit
+    (voir `agents/email_formatter.py:format_email_body`, dont la docstring dit
     explicitement qu'un échec de mise en forme ne doit jamais bloquer)."""
     messages = [
         {"role": "system", "content": system_prompt},
@@ -192,7 +191,7 @@ def complete_vision(
 def embed(texts: list[str], model: str = EMBED_MODEL, max_retries: int = 3) -> list[list[float]]:
     """Vecteurs d'embedding pour l'indexation pgvector des rapports/notes
     (tâche 4 de la Phase 4) et pour le RAG de `agents/jane_knowledge.py`
-    (`search_jane_knowledge`, appelé par `second_opinion` et `ask`). Même
+    (`search_jane_knowledge`, appelé par `agents/chat.py`). Même
     backoff exponentiel que `_complete_with_messages`, et pour la même
     raison : sans lui, un échec Mistral ici (ex. rate limit — trouvé en
     ajoutant le repli web d'Ask Jane, en creusant pourquoi `ask()` pouvait

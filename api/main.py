@@ -25,7 +25,6 @@ from api.routers import (
     cron,
     decisions,
     energy,
-    jane,
     news,
     portfolios,
     prices,
@@ -145,7 +144,6 @@ app.include_router(baskets.router, dependencies=[Depends(require_user)])
 app.include_router(decisions.router, dependencies=[Depends(require_user)])
 app.include_router(agents.router, dependencies=[Depends(require_user)])
 app.include_router(chat.router, dependencies=[Depends(require_user)])
-app.include_router(jane.router, dependencies=[Depends(require_user)])
 app.include_router(reports.router, dependencies=[Depends(require_user)])
 app.include_router(portfolios.router, dependencies=[Depends(require_user)])
 app.include_router(prices.router, dependencies=[Depends(require_user)])

@@ -101,9 +101,9 @@ def search_jane_knowledge(
 ) -> list[JaneKnowledge]:
     """Recherche sémantique dans `jane_knowledge`, même principe que
     `agents/reports.py:search_reports` — utilisé par
-    `agents.jane.second_opinion` pour injecter le savoir le plus pertinent
-    au contexte de la décision en cours plutôt que le corpus figé du prompt
-    système en entier.
+    `agents/chat.py` pour injecter le savoir le plus pertinent à la question
+    posée à George. (Jane, qui l'utilisait aussi, est décommissionnée ; ce
+    module et la table restent, car `/chat` en dépend.)
 
     `query_embedding` est optionnel (calculé à partir de `query` si absent) —
     permet à un appelant qui interroge déjà plusieurs bases de connaissances
@@ -121,8 +121,8 @@ def seed_from_markdown(db: Session, path: Path = DEFAULT_SEED_PATH) -> list[Jane
     (une fois) : découpe le document, embedde et écrit chaque chunk, en
     sautant les quasi-doublons (relançable sans dupliquer). Le reste du
     fichier — sections 1/3/4 — deviennent aussi des entrées : c'est le même
-    corpus que celui recopié à la main dans `agents/prompts/
-    jane_second_opinion_system.txt`, désormais interrogeable dynamiquement."""
+    corpus que celui recopié à la main dans prompt
+    de Jane aujourd'hui supprimé, désormais interrogeable dynamiquement."""
     text = path.read_text(encoding="utf-8")
     created = []
     for title, body in chunk_markdown(text):

@@ -56,7 +56,7 @@ def extract_company_name(question: str) -> str | None:
     l'appel échoue (`allow_fallback=False` : une extraction ratée doit
     dégrader silencieusement, pas retarder toute la réponse de plusieurs
     dizaines de secondes avec le repli DeepSeek — même principe que
-    `agents/jane.py:reformulate_formal`)."""
+    `agents/email_formatter.py:format_email_body`)."""
     try:
         result = mistral_client.complete(
             EXTRACTION_SYSTEM_PROMPT, question, model=mistral_client.MODEL_SMALL, allow_fallback=False

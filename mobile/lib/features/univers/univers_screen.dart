@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/decisions_repository.dart';
 import '../../data/invalidate_all.dart';
-import '../../data/jane_repository.dart';
 import '../../data/patterns_repository.dart';
 import '../../data/prices_refresh_repository.dart';
 import '../../data/prices_repository.dart';
@@ -15,7 +14,6 @@ import '../../models/security.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/response_dialog.dart';
 import '../decision_detail/decision_detail_screen.dart';
-import 'widgets/ask_jane_sheet.dart';
 import 'widgets/breaking_news_tile.dart';
 import 'widgets/candlestick_chart.dart';
 import 'widgets/energy_market_tile.dart';
@@ -75,24 +73,6 @@ class _UniversScreenState extends ConsumerState<UniversScreen> {
         final failedText = failedSymbols.isEmpty ? '' : ' Échecs : ${failedSymbols.join(", ")}.';
         return '${result.updatedCount}/${result.total} titres mis à jour.$failedText';
       },
-    );
-  }
-
-  void _askJane() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true, // remonte au-dessus du clavier — voir ask_jane_sheet.dart
-      builder: (_) => AskJaneSheet(
-        onAsk: (question) => showResponseDialog(
-          context,
-          title: '🧠 Ask Jane',
-          loadingText: 'Jane consulte sa base de connaissances méthodologique…',
-          action: () async {
-            final answer = await ref.read(janeRepositoryProvider).ask(question);
-            return 'Question : $question\n\n$answer';
-          },
-        ),
-      ),
     );
   }
 
@@ -157,27 +137,6 @@ class _UniversScreenState extends ConsumerState<UniversScreen> {
                 ),
               ),
             ],
-          ),
-          // Bouton flottant "Ask Jane" — centré verticalement sur le bord
-          // droit (placement demandé par l'utilisateur).
-          Positioned(
-            top: 0,
-            bottom: 0,
-            right: 16,
-            child: Center(
-              // Réduit de 15 % à la demande de l'utilisateur (le radar est
-              // dessous) : même bouton, mis à l'échelle — la zone de tap suit.
-              child: Transform.scale(
-                scale: 0.85,
-                child: FloatingActionButton.large(
-                  heroTag: 'ask_jane_fab',
-                  tooltip: 'Analyse Technique - Ask Jane',
-                  backgroundColor: Colors.lightGreen.shade100,
-                  onPressed: _askJane,
-                  child: const Text('🧠', style: TextStyle(fontSize: 48)),
-                ),
-              ),
-            ),
           ),
         ],
       ),

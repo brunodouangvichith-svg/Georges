@@ -45,19 +45,11 @@ def test_decision_context_carries_real_numbers():
     assert context["pattern"]["type"] == "Bull Flag"
     assert context["pattern"]["confiance"] == 77.0
     assert context["titre"]["symbole"] == "AIR.PA"
-    assert context["jane_note"] is None
 
 
 def test_decision_context_without_pattern_is_none_not_fabricated():
     context = decision_context(_decision(), None, _security())
     assert context["pattern"] is None
-
-
-def test_decision_context_carries_jane_note_verbatim():
-    context = decision_context(_decision(), _pattern(), _security(), jane_note="Corrélation macro à surveiller.")
-    assert context["jane_note"] == "Corrélation macro à surveiller."
-
-
 def test_decision_context_carries_rsi_when_present():
     pattern = _pattern()
     pattern.context = {"rsi_14": 62.3}

@@ -131,12 +131,5 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('MC.PA'), findsWidgets);
-
-    // Bouton flottant "Ask Jane" — présence uniquement, pas de tap : ouvrir
-    // la fiche déclencherait SpeechToText.initialize() (canal de plateforme
-    // absent en test), déjà couvert défensivement côté widget lui-même
-    // (voir ask_jane_sheet.dart) plutôt que re-testé ici.
-    expect(find.text('🧠'), findsOneWidget);
-    expect(find.byTooltip('Analyse Technique - Ask Jane'), findsOneWidget);
   });
 }

@@ -1,7 +1,6 @@
 """Endpoint `/decisions` — décisions proposées par George (jamais exécutées
 automatiquement), filtrables par type et par panier. Inclut aussi
-`/decisions/{id}/explanation` (Phase 4, tâches 1 et « second avis » de
-Jane, voir `agents/explainer.py`/`agents/jane.py`) et tout le cycle de vie
+`/decisions/{id}/explanation` (Phase 4, voir `agents/explainer.py`) et tout le cycle de vie
 proposition -> confirmation -> sortie de la Phase 6 (`propose`,
 `propose-levels`, `confirm`, `monitor`, `confirm-exit`) — voir
 `engine/propose_decisions.py` et `engine/monitor_decisions.py`."""
@@ -15,16 +14,13 @@ from datetime import datetime, timezone
 import engine.monitor_decisions as monitor_decisions
 import engine.propose_decisions as propose_decisions
 from agents.explainer import explain_decision
-from agents.jane import reformulate_formal, second_opinion
 from api import deps
 from api.deps import get_db
 from api.ratelimit import rate_limit
 from api.schemas import (
     ConfirmDecisionRequest,
     DecisionOut,
-    ExplanationRequest,
     ExplanationResponse,
-    JaneSecondOpinionOut,
     Page,
     PerformanceOut,
     SizingRequest,
@@ -34,7 +30,7 @@ from engine.performance import build_performance
 from engine.position_sizing import pyramid_plan, size_position
 from engine.reevaluate_decisions import BULLISH_DECISIONS, evaluate_decision
 from engine.run_detection import load_prices
-from ingestion.models import Decision, BasketSecurity, DecisionOutcome, JaneSecondOpinion, PatternDetected
+from ingestion.models import Decision, BasketSecurity, DecisionOutcome, PatternDetected
 
 router = APIRouter(prefix="/decisions", tags=["decisions"])
 
@@ -244,51 +240,12 @@ def size_decision(decision_id: int, request: SizingRequest, db: Session = Depend
 
 
 @router.post("/{decision_id}/explanation", response_model=ExplanationResponse, dependencies=[Depends(rate_limit("explanation", 10, 60))])
-def get_decision_explanation(
-    decision_id: int,
-    request: ExplanationRequest,
-    db: Session = Depends(get_db),
-):
-    """`include_second_opinion=true` appelle d'abord Jane (second appel LLM
-    distinct, `mistral-large-latest`) puis passe sa note comme contexte
-    supplémentaire à l'explication de George — implémentation du hook
-    « Jane relit le dossier complet avant que George ne publie sa décision »
-    de la roadmap (Phase 4/6). Fonctionne aussi bien sur une décision
-    illustrative (`seed_demo.py`) que sur une décision réellement proposée
-    par `engine.propose_decisions` (Phase 6, endpoint `/decisions/propose`).
-
-    L'explication finale passe ensuite systématiquement (indépendamment de
-    `include_second_opinion`) par `agents.jane.reformulate_formal` -- un
-    rôle sans rapport avec le second avis ci-dessus, demandé directement par
-    l'utilisateur pour que l'écran « George explique » utilise un registre
-    plus formel. `second_opinion` (la note contradictoire de Jane, si
-    demandée) n'est en revanche jamais reformulée : elle reste la relecture
-    brute de Jane, distincte de l'explication finale de George."""
+def get_decision_explanation(decision_id: int, db: Session = Depends(get_db)):
+    """Explication de George pour une décision (`agents/explainer.py`), à partir
+    du seul contexte chiffré de la base. Jane (second avis, reformulation formelle)
+    a été décommissionnée : cette route ne passe plus que par George. Le corps de
+    requête envoyé par d'anciens clients (`include_second_opinion`) est ignoré."""
     decision = db.get(Decision, decision_id)
     if decision is None:
         raise HTTPException(status_code=404, detail=f"Décision inconnue : {decision_id}")
-
-    jane_note = second_opinion(db, decision) if request.include_second_opinion else None
-    explanation = explain_decision(db, decision, jane_note)
-    explanation = reformulate_formal(explanation)
-    return ExplanationResponse(explanation=explanation, second_opinion=jane_note)
-
-
-@router.get("/{decision_id}/second-opinions", response_model=Page[JaneSecondOpinionOut])
-def list_second_opinions(
-    decision_id: int,
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db),
-):
-    """Historique des notes de second avis de Jane pour une décision
-    (`agents.jane.second_opinion`, persistées depuis l'ajout de
-    `jane_second_opinions`) — une décision peut en accumuler plusieurs au
-    fil de son cycle de vie, jamais une seule figée. Pensé pour une future
-    évaluation de la pertinence de Jane en recroisant ce contenu avec
-    `decision_outcomes` (même `decision_id`), pas encore construite."""
-    _get_decision_or_404(decision_id, db)
-    stmt = select(JaneSecondOpinion).where(JaneSecondOpinion.decision_id == decision_id)
-    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.execute(stmt.order_by(JaneSecondOpinion.created_at.desc()).limit(limit).offset(offset)).scalars().all()
-    return Page(items=rows, total=total or 0, limit=limit, offset=offset)
+    return ExplanationResponse(explanation=explain_decision(db, decision))

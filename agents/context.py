@@ -71,7 +71,6 @@ def decision_context(
     decision: Decision,
     pattern: PatternDetected | None,
     security: Security,
-    jane_note: str | None = None,
 ) -> dict:
     context: dict = {
         "titre": {
@@ -87,7 +86,6 @@ def decision_context(
             "confiance": float(decision.confidence),
         },
         "pattern": None,
-        "jane_note": jane_note,
     }
     if pattern is not None:
         # `rsi_14`/niveaux de Fibonacci sont ajoutés après lecture de
