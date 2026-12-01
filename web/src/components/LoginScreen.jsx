@@ -67,7 +67,7 @@ export default function LoginScreen() {
       >
         <Logo size={44} className="text-[30px] mb-5" dotColor="#7fa4f0" />
         <h1 className="display text-[19px] md:text-[22px] leading-snug max-w-[420px] mb-8" style={{ color: "#dbe5fb" }}>
-          George transforme le bruit des marchés en décisions lisibles, justifiées et laissées à votre jugement.
+          George fait le travail de surveillance et d'analyse à votre place, vous gardez la décision.
         </h1>
         <div
           aria-hidden="true"
