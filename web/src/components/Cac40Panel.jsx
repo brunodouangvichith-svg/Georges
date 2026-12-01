@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Cac40Scatter3D from "./Cac40Scatter3D";
 import { decisionTagClass, scoreColor } from "../data";
 import { dateFr, eur, nf, signed } from "../lib/format";
 
@@ -67,6 +68,7 @@ export default function Cac40Panel({ query }) {
   const [figure, setFigure] = useState("");
   const [minConfidence, setMinConfidence] = useState(0);
   const [collapsed, setCollapsed] = useState({});
+  const [mode, setMode] = useState("table");
 
   const figures = useMemo(() => [...new Set(rows.map((r) => r.pattern_type).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), [rows]);
   const visible = useMemo(
@@ -122,10 +124,20 @@ export default function Cac40Panel({ query }) {
               <span role="status">
                 {visible.length} / {rows.length} valeurs
               </span>
+              <div className="ml-auto flex gap-1.5" role="group" aria-label="Affichage">
+                <button type="button" className="gd-btn" aria-pressed={mode === "table"} onClick={() => setMode("table")}>
+                  Tableau
+                </button>
+                <button type="button" className="gd-btn" aria-pressed={mode === "3d"} onClick={() => setMode("3d")}>
+                  3D
+                </button>
+              </div>
             </div>
           )}
           {rows.length === 0 ? (
             <Message>Aucune valeur du CAC 40 en base.</Message>
+          ) : mode === "3d" ? (
+            <Cac40Scatter3D rows={visible} />
           ) : (
             <div className="overflow-x-auto gd-scrollbar" tabIndex={0} role="region" aria-label="Valeurs du CAC 40">
               <table className="w-full text-[12.5px] border-collapse" style={{ minWidth: 560 }}>
