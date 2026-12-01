@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import Cac40Scatter3D from "./Cac40Scatter3D";
+import Cac40Bars3D from "./Cac40Bars3D";
 import { decisionTagClass, scoreColor } from "../data";
 import { dateFr, eur, nf, signed } from "../lib/format";
 
@@ -137,7 +137,7 @@ export default function Cac40Panel({ query }) {
           {rows.length === 0 ? (
             <Message>Aucune valeur du CAC 40 en base.</Message>
           ) : mode === "3d" ? (
-            <Cac40Scatter3D rows={visible} />
+            <Cac40Bars3D rows={visible} />
           ) : (
             <div className="overflow-x-auto gd-scrollbar" tabIndex={0} role="region" aria-label="Valeurs du CAC 40">
               <table className="w-full text-[12.5px] border-collapse" style={{ minWidth: 560 }}>
