@@ -1,5 +1,5 @@
 """Tests de `agents/george_veille.py` -- réseau/LLM et écriture en base
-mockés, même principe que `tests/test_jane_veille.py::collect_veille_web`
+mockés, même principe que l'ancien test de `collect_veille_web` (retiré avec la veille web de Jane)
 (source unique de vérité pour la synthèse multi-sources, pas de dédup à
 tester ici puisqu'elle vit dans `agents/company_knowledge.py`)."""
 

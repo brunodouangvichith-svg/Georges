@@ -34,7 +34,7 @@ supplémentaire, jamais fetché directement.
 
 Budget Tavily (tier gratuit, 1000 requêtes/mois) : `agents/george_veille.py`
 en consomme déjà ~900/mois (10 entreprises/jour x 3 résultats x ~30 jours,
-voir sa docstring) et `agents/jane_veille.py:collect_veille_web` ~13/mois (1
+voir sa docstring) et `collect_veille_web` (retirée, ancien `agents/jane_veille.py`) ~13/mois (1
 sujet/semaine x 3 résultats) — marge restante estimée à ~85/mois. D'où une
 cadence HEBDOMADAIRE (pas quotidienne) et RESULTS_PER_COUNTRY réduit à 2 (pas
 3 comme les deux autres veilles) : COUNTRIES_PER_RUN (8) x 2 résultats x ~4.3
@@ -178,7 +178,7 @@ def _load_countries(path: Path = DEFAULT_WHITELIST_PATH) -> list[dict]:
 
 def _pick_weekly_countries(countries: list[dict], n: int = COUNTRIES_PER_RUN) -> list[dict]:
     """Rotation déterministe sans état à mémoriser nulle part, même principe
-    que `agents/jane_veille.py:_pick_weekly_topic` (numéro de semaine ISO)
+    que `_pick_weekly_topic` (retirée, ancien `agents/jane_veille.py`) (numéro de semaine ISO)
     combiné à la rotation par tranche circulaire de
     `agents/george_veille.py:_pick_daily_companies` (ici par semaine plutôt
     que par jour, puisque cette veille est hebdomadaire) : la tranche de `n`

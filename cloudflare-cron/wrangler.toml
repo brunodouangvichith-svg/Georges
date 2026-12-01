@@ -23,7 +23,7 @@ compatibility_date = "2026-01-01"
 # changement (toujours nécessaire, voir src/index.js) : `fundamentals`
 # (quotidien 20h, ~160 appels yfinance) tombait à l'origine exactement à la
 # même minute que `confidence-model-training`/`price-history-and-detection`/
-# `jane-veille-web`, tous gourmands -- deux jobs lourds en concurrence sur
+# (l'ancien `jane-veille-web`, retiré), tous gourmands -- deux jobs lourds en concurrence sur
 # le même process Render gratuit (qui sert aussi le trafic web/mobile en
 # direct) auraient pu le faire ramer pendant la fenêtre -- trouvé par
 # /code-review avant même ce problème de quota.

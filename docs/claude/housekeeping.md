@@ -101,7 +101,6 @@ Horaires `cron` des fichiers de `.github/workflows/`, en UTC. GitHub peut les d�
 | `daily_fundamentals_import.yml` | chaque jour, 20:00 |
 | `daily_george_veille.yml` | chaque jour, 21:00 |
 | `price_history_and_detection.yml` | lundi et mercredi, 20:00 |
-| `weekly_jane_veille_web.yml` | samedi, 20:00 |
 | `weekly_confidence_model_training.yml` | dimanche, 20:00 |
 | `weekly_geopolitical_veille.yml` | dimanche, 22:00 |
 | `tests.yml` | pull request, push sur `main`, manuel |
@@ -109,7 +108,7 @@ Horaires `cron` des fichiers de `.github/workflows/`, en UTC. GitHub peut les d�
 
 ## Documentation et suivi
 
-- `TODO.md` ne contient qu'un sujet : mesurer la valeur prédictive du second avis de Jane, quand assez de décisions seront clôturées.
+- `TODO.md` est vide (le seul sujet, mesurer la valeur prédictive du second avis de Jane, a disparu avec Jane).
 - Les fichiers de `docs/claude/` sont un historique : ils citent des workflows disparus (`daily_yfinance_import.yml`, `weekly_price_history_import.yml`). Ne pas les prendre pour l'état actuel.
 - `graphify-out/graph3d.html` n'est pas régénéré par `graphify update .`.
 

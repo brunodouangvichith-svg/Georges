@@ -26,7 +26,6 @@ const JOBS = [
   { hour: 7, minute: 0, path: "/cron/bonds" },
   { hour: 20, minute: 0, path: "/cron/fundamentals" },
   { hour: 21, minute: 0, path: "/cron/george-veille" },
-  { hour: 21, minute: 30, days: [6], path: "/cron/jane-veille-web" }, // samedi
   { hour: 21, minute: 30, days: [1, 3], path: "/cron/price-history-and-detection" }, // lundi/mercredi
   { hour: 21, minute: 30, days: [0], path: "/cron/confidence-model-training" }, // dimanche
   { hour: 22, minute: 30, days: [0], path: "/cron/geopolitical-veille" }, // dimanche

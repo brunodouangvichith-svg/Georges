@@ -78,12 +78,6 @@ def _run_geopolitical_veille() -> None:
     logger.info("cron geopolitical-veille : %s", geopolitical_veille.run())
 
 
-def _run_jane_veille_web() -> None:
-    from agents import jane_veille
-
-    logger.info("cron jane-veille-web : %s", jane_veille.run_web())
-
-
 def _run_price_history_and_detection() -> None:
     from engine import propose_decisions, run_detection
     from ingestion import price_history
@@ -143,12 +137,6 @@ def trigger_george_veille(background_tasks: BackgroundTasks):
 def trigger_geopolitical_veille(background_tasks: BackgroundTasks):
     background_tasks.add_task(_run_geopolitical_veille)
     return CronTriggerResponse(status="started", job="geopolitical-veille")
-
-
-@router.post("/jane-veille-web", response_model=CronTriggerResponse)
-def trigger_jane_veille_web(background_tasks: BackgroundTasks):
-    background_tasks.add_task(_run_jane_veille_web)
-    return CronTriggerResponse(status="started", job="jane-veille-web")
 
 
 @router.post("/price-history-and-detection", response_model=CronTriggerResponse)
