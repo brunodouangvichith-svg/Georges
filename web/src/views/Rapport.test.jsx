@@ -30,6 +30,7 @@ const report = {
     },
     cac40_index: { close: 7934.7, as_of: "2026-10-15", week_change_pct: 1.68 },
     energy: [{ code: "BRENT_CRUDE_USD", price: 106, as_of: "2026-10-16", change_24h_pct: 1.4 }],
+    macro: { inflation: { value: 3.2, as_of: "2026-11" }, debt: { value: 119.1, as_of: "2026-Q2" } },
     cac40: [
       { symbol: "AIR.PA", name: "Airbus", sector: "Industrie", close: 198.75, week_change_pct: 2.1, decision_type: "Achat", confidence: 80, pattern_type: "Double Bottom" },
       { symbol: "MC.PA", name: "LVMH", sector: "Luxe", close: 396, week_change_pct: -3, decision_type: null, confidence: null, pattern_type: null },
@@ -63,6 +64,9 @@ describe("Rapport", () => {
     expect(screen.getByText("7 934,70")).toBeInTheDocument();
     expect(screen.getByText("+140 pb")).toBeInTheDocument();
     expect(screen.getByText("3,1 %")).toBeInTheDocument();
+    expect(screen.getByText("3,20 %")).toBeInTheDocument();
+    expect(screen.getByText("119,10 % du PIB")).toBeInTheDocument();
+    expect(screen.queryByText("Brent")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "[1]", hidden: true })).toHaveAttribute("href", "#source-1");
     expect(screen.getByRole("link", { name: "Inflation en septembre", hidden: true })).toHaveAttribute("href", "https://www.insee.fr/x");
     expect(screen.queryByText("LVMH")).not.toBeInTheDocument();
