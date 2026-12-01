@@ -5,7 +5,15 @@ description: Obligatoire pour tout développement sur George (nouvelle fonctionn
 
 # George : développer à partir du graphe 3D
 
-Règle d'équipe : aucun développement non trivial ne commence sans ces trois étapes. Annonce le résultat en quelques lignes, puis attends le choix de modèle de l'utilisateur si ta recommandation diffère du modèle actuel.
+Règle d'équipe : aucun développement non trivial ne commence sans ces étapes (0 à 3). Annonce le résultat en quelques lignes, puis attends le choix de modèle de l'utilisateur si ta recommandation diffère du modèle actuel.
+
+## 0. Une demande = une session
+
+Chaque nouvelle demande de développement démarre dans une **nouvelle session** (optimisation des tokens : une longue conversation relit tout son historique à chaque tour).
+
+- Au début d'une demande sans rapport avec le travail en cours, dis-le en une ligne et propose d'ouvrir une nouvelle session (ou `/clear`) avant de commencer. Une correction ou une suite directe de la tâche en cours reste dans la session.
+- Ne reporte pas le contexte d'une session à l'autre : la nouvelle repart du graphe (étape 1), de `CLAUDE.md` et des notes utiles, pas de l'historique.
+- Dans l'estimation de l'étape 2, signale si la session est déjà longue : c'est ce qui fait monter le coût le plus.
 
 ## 1. Partir du graphe 3D
 
