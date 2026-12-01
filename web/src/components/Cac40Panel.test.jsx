@@ -53,7 +53,7 @@ describe("Cac40Panel 3D toggle", () => {
     HTMLCanvasElement.prototype.getContext = () => null;
     render(<Cac40Panel query={query} />);
     fireEvent.click(screen.getByRole("button", { name: "3D" }));
-    expect(screen.getByRole("img", { name: /Nuage de points 3D/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Barres 3D/ })).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tableau" }));
     expect(screen.getByRole("table")).toBeInTheDocument();
