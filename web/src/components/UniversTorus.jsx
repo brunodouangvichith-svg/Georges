@@ -155,6 +155,7 @@ function draw(canvas, ctx, { filaments, selectedSymbol, links, remaining, view, 
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
   if (selected) drawSelected(ctx, project, selected, color("var(--text)"));
+  drawTipLabels(ctx, project, filaments, selectedSymbol, color);
 
   // Les liens : une courbe par carte, de son antenne au bord de la carte.
   for (const link of links) {
@@ -181,6 +182,25 @@ function draw(canvas, ctx, { filaments, selectedSymbol, links, remaining, view, 
       ctx.arc(x, y, 3, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Code de la valeur au bout de l'antenne, dans son prolongement.
+function drawTipLabels(ctx, project, filaments, selectedSymbol, color) {
+  ctx.font = "9px ui-monospace, monospace";
+  ctx.textBaseline = "middle";
+  for (const filament of filaments) {
+    const base = project(filament.base);
+    const tip = project(filament.tip);
+    const dx = tip.x - base.x;
+    const dy = tip.y - base.y;
+    const norm = Math.hypot(dx, dy) || 1;
+    const chosen = filament.symbol === selectedSymbol;
+    ctx.fillStyle = color(chosen ? "var(--text)" : "var(--text-dim)");
+    ctx.globalAlpha = chosen ? 1 : tip.depth > 0 ? 0.9 : 0.45;
+    ctx.textAlign = dx >= 0 ? "left" : "right";
+    ctx.fillText(filament.symbol, tip.x + (dx / norm) * 8, tip.y + (dy / norm) * 8);
   }
   ctx.globalAlpha = 1;
 }
