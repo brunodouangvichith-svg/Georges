@@ -6,6 +6,8 @@ import os
 os.environ.setdefault("CORS_EXTRA_ORIGINS", "http://localhost:5173")
 
 import pytest
+
+from api import ratelimit
 from testcontainers.community.postgres import PostgresContainer
 
 
@@ -38,3 +40,10 @@ def database_url(postgres_container, monkeypatch):
     url = f"postgresql+psycopg://george:george@{host}:{port}/george"
     monkeypatch.setenv("DATABASE_URL", url)
     return url
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """Les compteurs de api/ratelimit.py sont globaux au processus : sans
+    remise à zéro, les appels répétés d'une suite de tests finiraient en 429."""
+    ratelimit.reset()

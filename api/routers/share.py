@@ -22,6 +22,7 @@ import notifications.email_client as email_client
 from agents import email_formatter
 from api import deps
 from api.deps import get_db
+from api.ratelimit import rate_limit
 from api.schemas import ShareEmailRequest, ShareEmailResponse
 from ingestion.models import PatternDetected
 
@@ -38,7 +39,7 @@ def _latest_pattern(db: Session, symbol: str) -> PatternDetected | None:
     return db.execute(stmt).scalars().first()
 
 
-@router.post("/email", response_model=ShareEmailResponse)
+@router.post("/email", response_model=ShareEmailResponse, dependencies=[Depends(rate_limit("share_email", 5, 60))])
 def share_by_email(request: ShareEmailRequest, db: Session = Depends(get_db)):
     """Route en `def`, pas `async def` : FastAPI l'exécute dans son
     threadpool par défaut, cohérent avec les autres actions potentiellement

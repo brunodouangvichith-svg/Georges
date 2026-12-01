@@ -23,6 +23,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from ingestion.data_quality import check_bars
 from ingestion.db import get_engine
 from ingestion.models import PriceHistoryLong, Security
 from ingestion.ohlcv import download_symbol
@@ -64,6 +65,9 @@ def upsert_price_history(engine, symbol: str, df: pd.DataFrame) -> int:
     # cotation suspendue) : on ne l'écrit pas, sinon un NaN finit dans
     # `close` (colonne Numeric) et casse les calculs en aval.
     df = df.dropna(subset=["open", "high", "low", "close"])
+    df, issues = check_bars(df)
+    if issues:
+        logger.warning("Barres de prix à contrôler pour %s : %s", symbol, issues)
     if df.empty:
         return 0
     rows = [

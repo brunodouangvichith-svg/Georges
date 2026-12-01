@@ -22,6 +22,7 @@ from sqlalchemy.pool import NullPool
 from agents import strategic_report
 from api import deps
 from api.deps import get_db
+from api.ratelimit import rate_limit
 from api.schemas import StrategicReportJobStatus, StrategicReportOut, StrategicReportSummaryOut
 from ingestion.db import CONNECT_TIMEOUT_SECONDS
 from ingestion.models import StrategicReport
@@ -79,7 +80,7 @@ def _run_generation_job() -> None:
             job_engine.dispose()
 
 
-@router.post("/generate", response_model=StrategicReportJobStatus)
+@router.post("/generate", response_model=StrategicReportJobStatus, dependencies=[Depends(rate_limit("strategic_generate", 3, 600))])
 def generate(background_tasks: BackgroundTasks):
     global _state
     with _lock:
