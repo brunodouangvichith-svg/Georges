@@ -68,29 +68,32 @@ describe("Rapport", () => {
     expect(screen.queryByText("LVMH")).not.toBeInTheDocument();
   });
 
-  it("recalls the current bond values only when they differ from the report", () => {
-    const { unmount } = setup({ bonds: bonds(4.9, 140.2) });
-    expect(screen.queryByText(/Valeur actuelle/)).not.toBeInTheDocument();
-    unmount();
+  it("shows the current bond values instead of the report's", () => {
     setup({ bonds: bonds(4.62, 118) });
-    expect(screen.getByText("4,90 %")).toBeInTheDocument();
-    expect(screen.getByText(/Valeur actuelle : 4,62 % au 23 octobre 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/Valeur actuelle : \+118 pb au 23 octobre 2026/)).toBeInTheDocument();
+    expect(screen.getByText("4,62 %")).toBeInTheDocument();
+    expect(screen.getByText("+118 pb")).toBeInTheDocument();
+    expect(screen.getAllByText(/Valeur actuelle · /)).toHaveLength(2);
+    expect(screen.queryByText("4,90 %")).not.toBeInTheDocument();
+    expect(screen.queryByText("+140 pb")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Au jour du rapport/)).not.toBeInTheDocument();
   });
 
-  it("dates both legs of the recalled spread when they differ", () => {
+  it("dates both legs of the spread when they differ", () => {
     setup({ bonds: bonds(4.62, 118, "2026-10-02") });
-    expect(screen.getByText(/\+118 pb \(OAT au 23 octobre 2026, Bund au 02 octobre 2026\)/)).toBeInTheDocument();
+    expect(screen.getByText(/OAT au 23 octobre 2026, Bund au 02 octobre 2026/)).toBeInTheDocument();
   });
 
   it("never presents values older than the report as current", () => {
     setup({ bonds: bonds(4.62, 118, "2026-08-01", "2026-08-01") });
     expect(screen.queryByText(/Valeur actuelle/)).not.toBeInTheDocument();
+    expect(screen.getByText("4,90 %")).toBeInTheDocument();
   });
 
-  it("says the current values are unavailable when the bond request fails", () => {
+  it("falls back to the report's values, labelled as such, when the bond request fails", () => {
     setup({ bonds: bonds(4.62, 118), bondsError: true });
-    expect(screen.getAllByText(/Valeur actuelle : indisponible/)).toHaveLength(2);
+    expect(screen.getByText("4,90 %")).toBeInTheDocument();
+    expect(screen.getByText("+140 pb")).toBeInTheDocument();
+    expect(screen.getAllByText(/Au jour du rapport/).length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/4,62 %/)).not.toBeInTheDocument();
   });
 
