@@ -234,7 +234,8 @@ def fetch_cac40_index() -> dict | None:
 
 
 def fetch_france_macro() -> dict:
-    """Inflation (IPCH, glissement annuel) et dette publique (% du PIB) de la
+    """Inflation (IPCH, glissement annuel), dette, prélèvements obligatoires et
+    dépenses publiques (% du PIB, administrations publiques) de la
     France via Eurostat. Chaque série vaut `None` en cas d'échec : le rapport
     l'affiche comme indisponible plutôt que d'inventer. `prc_hicp_minr` (base
     ECOICOP 2) remplace `prc_hicp_manr`, figé à 2025-12."""
@@ -243,6 +244,21 @@ def fetch_france_macro() -> dict:
         "debt": (
             "gov_10q_ggdebt",
             {"sector": "S13", "na_item": "GD", "unit": "PC_GDP", "lang": "en", "sinceTimePeriod": _since(months=24)},
+        ),
+        # Séries annuelles (publiées avec ~1 an de retard), en % du PIB.
+        "tax_burden": (
+            "gov_10a_taxag",
+            {
+                "sector": "S13",
+                "na_item": "D2_D5_D91_D61_M_D611V_D612_M_M_D613V_D614_M_D995",
+                "unit": "PC_GDP",
+                "lang": "en",
+                "sinceTimePeriod": str(datetime.date.today().year - 4),
+            },
+        ),
+        "spending": (
+            "gov_10a_main",
+            {"sector": "S13", "na_item": "TE", "unit": "PC_GDP", "lang": "en", "sinceTimePeriod": str(datetime.date.today().year - 4)},
         ),
     }
     out: dict = {}

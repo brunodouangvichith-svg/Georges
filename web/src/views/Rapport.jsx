@@ -75,6 +75,8 @@ export default function Rapport() {
   const sourceNumbers = useMemo(() => new Set((data?.sources ?? []).map((s) => s.n)), [data]);
   const inflation = data?.macro?.inflation;
   const debt = data?.macro?.debt;
+  const taxBurden = data?.macro?.tax_burden;
+  const spending = data?.macro?.spending;
 
   // Valeurs obligataires actuelles (GET /bonds) : ce sont elles qui s'affichent
   // dans les deux cartes OAT et spread. Un cache plus ancien que le rapport (dates
@@ -228,6 +230,16 @@ export default function Rapport() {
                 label="Dette de l'État"
                 value={debt ? `${nf(debt.value)} % du PIB` : "—"}
                 sub={debt ? `Administrations publiques · ${debt.as_of}` : "Indisponible"}
+              />
+              <Kpi
+                label="Prélèvements obligatoires"
+                value={taxBurden ? `${nf(taxBurden.value)} % du PIB` : "—"}
+                sub={taxBurden ? `Impôts et cotisations sociales · ${taxBurden.as_of}` : "Indisponible"}
+              />
+              <Kpi
+                label="Dépenses publiques"
+                value={spending ? `${nf(spending.value)} % du PIB` : "—"}
+                sub={spending ? `Administrations publiques · ${spending.as_of}` : "Indisponible"}
               />
             </div>
 
