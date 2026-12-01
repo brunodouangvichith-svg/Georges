@@ -55,6 +55,10 @@ Before considering any non-trivial change finished (new endpoint, new detector, 
 
 Skipping these is a deliberate choice to make under time pressure, not a silent default — if skipped, say so explicitly rather than letting "done" imply "reviewed."
 
+## Développement à partir du graphe 3D (règle d'équipe)
+
+Tout développement non trivial (fonctionnalité, refactoring, optimisation, nettoyage ; pas une correction d'une ligne ni une modification de contenu seul) passe par le skill projet `dev-par-le-graphe` (`.claude/skills/dev-par-le-graphe/`) : partir du graphe 3D (`python3 .claude/skills/dev-par-le-graphe/graph3d.py`, puis `graphify-out/graph3d.html`), annoncer le coût en tokens, recommander Opus ou Sonnet (le développeur décide).
+
 ## Detailed documentation
 
 Verbatim history, one file per area. Open the matching file (or `graphify section "<heading>"`) before working there. Code comments that say "see CLAUDE.md, section X" now point to these files.

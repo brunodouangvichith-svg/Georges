@@ -1703,3 +1703,22 @@ def test_performance_counts_only_realised_outcomes_of_closed_decisions(client):
     assert body["summary"]["count"] == 1
     assert body["summary"]["win_rate_pct"] == pytest.approx(100.0)
     assert body["by_pattern"][0]["pattern_type"] == "Sans figure"
+
+
+def test_size_decision_returns_risk_based_quantity_and_pyramid(client):
+    decision = client.get("/decisions").json()["items"][0]  # entrée 129, stop 120 : 9 € de risque par action
+    resp = client.post(f"/decisions/{decision['id']}/size", json={"capital": 100_000})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["quantity"] == 111  # 1 000 € de risque (1 %) / 9 €
+    assert body["risk_amount"] == pytest.approx(999.0)
+    assert body["capped"] is False
+    assert sum(t["quantity"] for t in body["pyramid"]) == 111
+    assert body["pyramid"][0]["trigger_price"] == 129.0 and body["pyramid"][1]["trigger_price"] == 138.0
+
+
+def test_size_decision_validation_and_unknown_decision(client):
+    assert client.post("/decisions/999/size", json={"capital": 1000}).status_code == 404
+    decision_id = client.get("/decisions").json()["items"][0]["id"]
+    assert client.post(f"/decisions/{decision_id}/size", json={"capital": -5}).status_code == 422
+    assert client.post(f"/decisions/{decision_id}/size", json={"capital": 1000, "risk_pct": 50}).status_code == 422

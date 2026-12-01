@@ -230,7 +230,7 @@ def test_registry_matches_the_documented_patterns():
     # (ad hoc, voir George_AnalyseTechnique_Kabbaj_Synthese.md) + 35 figures/
     # concepts supplémentaires (ad hoc, voir
     # George_Strategies_Images_Synthese.md).
-    assert len(DETECTORS) == 60
+    assert len(DETECTORS) == 62
 
 
 def test_detect_all_finds_nothing_on_a_smooth_monotonic_trend():

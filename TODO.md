@@ -2,6 +2,9 @@
 
 ## Évaluer la pertinence de Jane (second avis)
 
+> Script écrit : `python -m engine.jane_correlation` (voir `docs/claude/detection.md`). Reste à le lancer une fois
+> 30+ décisions closes avec un second avis persisté ; avant ça le résultat est marqué non significatif.
+
 `jane_second_opinions` (migration `0015`) persiste désormais chaque note de
 second avis de Jane, liée à `decision_id`. Une fois assez de décisions
 `cloturee` accumulées (avec un second avis demandé au moment de leur

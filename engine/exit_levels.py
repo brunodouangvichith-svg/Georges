@@ -59,6 +59,7 @@ BULLISH_PATTERNS = {
     "Bullish Inside Bar",
     "Bullish Outside Bar",
     "Golden Cross",
+    "Bullish RSI Divergence",
     "Bullish Fair Value Gap",
     "Bullish Breakaway Gap",
     "Bullish Order Block",
@@ -91,6 +92,7 @@ BEARISH_PATTERNS = {
     "Bearish Inside Bar",
     "Bearish Outside Bar",
     "Death Cross",
+    "Bearish RSI Divergence",
     "Bearish Fair Value Gap",
     "Bearish Breakaway Gap",
     "Bearish Order Block",
@@ -416,6 +418,35 @@ def _death_cross(context, entry_price, df):
     return entry_price - depth, sma200 * (1 + BREAKOUT_BUFFER)
 
 
+# --- George_AnalyseTechnique_Kabbaj_Synthese.md §4 — divergences RSI ---
+# Contrairement aux 60 autres figures (measured-move ou ratio risque/rendement),
+# le take-profit est ici un retracement de Fibonacci réel du dernier mouvement
+# (creux -> sommet du rebond pour la haussière) : le premier niveau au-delà de
+# l'entrée parmi 38,2/50/61,8/76,4/100 %. Sans niveau au-delà de l'entrée
+# (prix déjà revenu au sommet du rebond), repli sur le ratio risque/rendement
+# minimal de Kabbaj (`CANDLESTICK_RISK_REWARD_RATIO`). Le stop est la mèche
+# extrême du second extremum, avec `BREAKOUT_BUFFER`.
+DIVERGENCE_FIB_RATIOS = [0.382, 0.5, 0.618, 0.764, 1.0]  # = FIBONACCI_RATIOS + sommet du rebond
+
+
+def _bullish_rsi_divergence(context, entry_price, df):
+    stop_loss = context["second_extreme_wick"] * (1 - BREAKOUT_BUFFER)
+    low = context["second_extreme"]["price"]
+    amplitude = context["swing_high"] - low
+    targets = [low + amplitude * r for r in DIVERGENCE_FIB_RATIOS if low + amplitude * r > entry_price * (1 + BREAKOUT_BUFFER)]
+    take_profit = min(targets) if targets else entry_price + CANDLESTICK_RISK_REWARD_RATIO * (entry_price - stop_loss)
+    return take_profit, stop_loss
+
+
+def _bearish_rsi_divergence(context, entry_price, df):
+    stop_loss = context["second_extreme_wick"] * (1 + BREAKOUT_BUFFER)
+    high = context["second_extreme"]["price"]
+    amplitude = high - context["swing_low"]
+    targets = [high - amplitude * r for r in DIVERGENCE_FIB_RATIOS if high - amplitude * r < entry_price * (1 - BREAKOUT_BUFFER)]
+    take_profit = max(targets) if targets else entry_price - CANDLESTICK_RISK_REWARD_RATIO * (stop_loss - entry_price)
+    return take_profit, stop_loss
+
+
 # --- George_Strategies_Images_Synthese.md — Smart Money Concepts ---
 
 
@@ -521,6 +552,9 @@ _LEVEL_FUNCTIONS = {
     # George_Strategies_Images_Synthese.md — Golden Cross / Death Cross
     "Golden Cross": _golden_cross,
     "Death Cross": _death_cross,
+    # George_AnalyseTechnique_Kabbaj_Synthese.md §4 — divergences RSI
+    "Bullish RSI Divergence": _bullish_rsi_divergence,
+    "Bearish RSI Divergence": _bearish_rsi_divergence,
     # George_Strategies_Images_Synthese.md — Smart Money Concepts
     "Bullish Fair Value Gap": _bullish_fair_value_gap,
     "Bearish Fair Value Gap": _bearish_fair_value_gap,

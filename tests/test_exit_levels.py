@@ -445,6 +445,15 @@ CASES = {
         lambda: make_df(_closes_up_to_crossover(_DOWN_CLOSES, bullish=False)),
         False,
     ),
+    # --- George_AnalyseTechnique_Kabbaj_Synthese.md §4 -- divergences RSI ---
+    "Bullish RSI Divergence": (
+        lambda: make_df(path(ramp(130, 100, 25), ramp(100, 112, 8), ramp(112, 99, 25), ramp(99, 104, 6))),
+        True,
+    ),
+    "Bearish RSI Divergence": (
+        lambda: make_df(path(ramp(70, 100, 25), ramp(100, 88, 8), ramp(88, 101, 25), ramp(101, 96, 6))),
+        False,
+    ),
     # --- George_Strategies_Images_Synthese.md -- Smart Money Concepts ---
     "Bullish Fair Value Gap": (
         lambda: make_df([100, 101, 110, 130]),
