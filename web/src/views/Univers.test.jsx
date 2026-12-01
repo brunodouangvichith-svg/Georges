@@ -195,9 +195,9 @@ describe("Univers", () => {
     expect(screen.getByText("Airbus")).toBeInTheDocument();
   });
 
-  it("only shows Univers in the sidebar navigation, without Paniers/Décisions/George Index/Historique", () => {
+  it("shows no Paniers/Décisions/George Index/Historique navigation and no Univers title", () => {
     render(<Univers />);
-    expect(screen.getByText("Univers")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByText("Paniers")).not.toBeInTheDocument();
     expect(screen.queryByText("Décisions")).not.toBeInTheDocument();
     expect(screen.queryByText("George Index")).not.toBeInTheDocument();
