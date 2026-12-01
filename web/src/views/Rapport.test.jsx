@@ -97,6 +97,14 @@ describe("Rapport", () => {
     expect(screen.queryByText(/4,62 %/)).not.toBeInTheDocument();
   });
 
+  it("warns that the commentary is outdated only when newer bond rates exist", () => {
+    const { unmount } = setup({ bonds: bonds(4.62, 118) }); // taux au 23/10, rapport au 01/09
+    expect(screen.getByRole("status")).toHaveTextContent(/Génère un nouveau rapport/);
+    unmount();
+    setup({ bonds: bonds(4.62, 118, "2026-09-01", "2026-09-01") }); // même date que le rapport
+    expect(screen.queryByText(/Génère un nouveau rapport/)).not.toBeInTheDocument();
+  });
+
   it("shows an empty state and starts a generation", () => {
     const mutate = vi.fn();
     setup({ reportData: null, list: [], mutate });
