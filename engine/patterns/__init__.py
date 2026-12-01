@@ -42,6 +42,7 @@ from engine.patterns.continuation import (
     detect_symmetrical_triangle_bullish,
 )
 from engine.patterns.crossover import detect_death_cross, detect_golden_cross
+from engine.patterns.divergence import detect_bearish_rsi_divergence, detect_bullish_rsi_divergence
 from engine.patterns.reversal import (
     detect_cup_and_handle,
     detect_diamond_bottom,
@@ -137,6 +138,9 @@ DETECTORS = {
     # George_Strategies_Images_Synthese.md — Golden Cross / Death Cross
     "Golden Cross": detect_golden_cross,
     "Death Cross": detect_death_cross,
+    # George_AnalyseTechnique_Kabbaj_Synthese.md §4 — divergences RSI
+    "Bullish RSI Divergence": detect_bullish_rsi_divergence,
+    "Bearish RSI Divergence": detect_bearish_rsi_divergence,
     # George_Strategies_Images_Synthese.md — Smart Money Concepts
     "Bullish Fair Value Gap": detect_bullish_fair_value_gap,
     "Bearish Fair Value Gap": detect_bearish_fair_value_gap,
@@ -203,6 +207,8 @@ __all__ = [
     "detect_bearish_outside_bar",
     "detect_golden_cross",
     "detect_death_cross",
+    "detect_bullish_rsi_divergence",
+    "detect_bearish_rsi_divergence",
     "detect_bullish_fair_value_gap",
     "detect_bearish_fair_value_gap",
     "detect_bullish_breakaway_gap",

@@ -27,9 +27,12 @@ from api.schemas import (
     JaneSecondOpinionOut,
     Page,
     PerformanceOut,
+    SizingRequest,
+    SizingResponse,
 )
 from engine.performance import build_performance
-from engine.reevaluate_decisions import evaluate_decision
+from engine.position_sizing import pyramid_plan, size_position
+from engine.reevaluate_decisions import BULLISH_DECISIONS, evaluate_decision
 from engine.run_detection import load_prices
 from ingestion.models import Decision, BasketSecurity, DecisionOutcome, JaneSecondOpinion, PatternDetected
 
@@ -209,6 +212,35 @@ def confirm_exit(decision_id: int, db: Session = Depends(get_db)):
     decision.status = "cloturee"
     db.commit()
     return decision
+
+
+@router.post("/{decision_id}/size", response_model=SizingResponse)
+def size_decision(decision_id: int, request: SizingRequest, db: Session = Depends(get_db)):
+    """Taille de position à risque fixe (`risk_pct` du capital perdu si le
+    stop-loss est touché) et plan de pyramidage de Livermore — calcul pur
+    (`engine/position_sizing.py`), aucun ordre n'est passé. Exige un stop-loss
+    sur la décision (proposé par `propose-levels` ou confirmé)."""
+    decision = _get_decision_or_404(decision_id, db)
+    if decision.stop_loss is None:
+        raise HTTPException(status_code=409, detail="La décision n'a pas de stop-loss : propose ou confirme d'abord les niveaux.")
+    entry, stop = float(decision.entry_price), float(decision.stop_loss)
+    try:
+        sizing = size_position(request.capital, entry, stop, request.risk_pct, request.max_position_pct)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    pyramid = pyramid_plan(entry, stop, sizing["quantity"], decision.decision_type in BULLISH_DECISIONS)
+    return SizingResponse(
+        decision_id=decision.id,
+        symbol=decision.symbol,
+        entry_price=entry,
+        stop_loss=stop,
+        quantity=sizing["quantity"],
+        amount=sizing["amount"],
+        risk_amount=sizing["risk_amount"],
+        capped=sizing["capped"],
+        pyramid=pyramid,
+        note="Proposition de taille, aucun ordre n'est passé. Ajouter à une tranche suivante seulement si la précédente est gagnante.",
+    )
 
 
 @router.post("/{decision_id}/explanation", response_model=ExplanationResponse, dependencies=[Depends(rate_limit("explanation", 10, 60))])

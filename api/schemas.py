@@ -7,7 +7,7 @@ pagination (`Page[T]`) : `{"items": [...], "total": N, "limit": L, "offset": O}`
 from datetime import date, datetime
 from typing import Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 T = TypeVar("T")
 
@@ -214,6 +214,32 @@ class PerformanceOut(BaseModel):
 class ConfirmDecisionRequest(BaseModel):
     take_profit: float | None = None
     stop_loss: float | None = None
+
+
+class SizingRequest(BaseModel):
+    capital: float = Field(gt=0)
+    risk_pct: float = Field(default=1.0, gt=0, le=10)  # perte max acceptée, en % du capital
+    max_position_pct: float = Field(default=20.0, gt=0, le=100)
+
+
+class PyramidTrancheOut(BaseModel):
+    tranche: int
+    trigger_price: float
+    quantity: int
+    stop_after: float
+
+
+class SizingResponse(BaseModel):
+    decision_id: int
+    symbol: str
+    entry_price: float
+    stop_loss: float
+    quantity: int
+    amount: float
+    risk_amount: float
+    capped: bool
+    pyramid: list[PyramidTrancheOut]
+    note: str
 
 
 class AgentEventOut(BaseModel):
