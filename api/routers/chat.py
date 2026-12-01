@@ -7,12 +7,13 @@ from sqlalchemy.orm import Session
 
 from agents.chat import answer_question
 from api.deps import get_db
+from api.ratelimit import rate_limit
 from api.schemas import ChatRequest, ChatResponse
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 
-@router.post("", response_model=ChatResponse)
+@router.post("", response_model=ChatResponse, dependencies=[Depends(rate_limit("chat", 20, 60))])
 def chat(request: ChatRequest, db: Session = Depends(get_db)):
     answer = answer_question(db, request.question)
     return ChatResponse(answer=answer)

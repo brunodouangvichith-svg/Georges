@@ -18,6 +18,7 @@ from agents.explainer import explain_decision
 from agents.jane import reformulate_formal, second_opinion
 from api import deps
 from api.deps import get_db
+from api.ratelimit import rate_limit
 from api.schemas import (
     ConfirmDecisionRequest,
     DecisionOut,
@@ -210,7 +211,7 @@ def confirm_exit(decision_id: int, db: Session = Depends(get_db)):
     return decision
 
 
-@router.post("/{decision_id}/explanation", response_model=ExplanationResponse)
+@router.post("/{decision_id}/explanation", response_model=ExplanationResponse, dependencies=[Depends(rate_limit("explanation", 10, 60))])
 def get_decision_explanation(
     decision_id: int,
     request: ExplanationRequest,
