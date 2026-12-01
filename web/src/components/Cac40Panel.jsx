@@ -1,4 +1,5 @@
-import { decisionTagClass } from "../data";
+import { useMemo, useState } from "react";
+import { decisionTagClass, scoreColor } from "../data";
 import { dateFr, eur, nf, signed } from "../lib/format";
 
 // Tableau des valeurs du CAC 40 (onglet "Trading"). C'est un instantané : il
@@ -14,9 +15,42 @@ const COLUMNS = [
   { key: "close", label: "Clôture", align: "right", render: (r) => eur(r.close) },
   { key: "week_change_pct", label: "5 séances", align: "right", render: (r) => <span style={{ color: changeColor(r.week_change_pct) }}>{signed(r.week_change_pct)}</span> },
   { key: "decision_type", label: "Décision", render: (r) => (r.decision_type ? <span className={decisionTagClass(r.decision_type)}>{r.decision_type}</span> : "—") },
-  { key: "confidence", label: "Confiance", align: "right", render: (r) => (r.confidence == null ? "—" : `${nf(r.confidence, 0)} %`) },
+  { key: "confidence", label: "Confiance", align: "right", render: (r) => <ConfidenceBar value={r.confidence} /> },
   { key: "pattern_type", label: "Figure" },
 ];
+
+function ConfidenceBar({ value }) {
+  if (value == null) return "—";
+  return (
+    <span className="inline-flex items-center justify-end gap-2">
+      <span aria-hidden="true" className="inline-block h-1.5 w-14 rounded-full overflow-hidden" style={{ background: "var(--hairline)" }}>
+        <span className="block h-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: scoreColor(value) }} />
+      </span>
+      <span>{nf(value, 0)} %</span>
+    </span>
+  );
+}
+
+// Regroupement par décision : "Renforcer" est une variante d'achat (même tag que "Achat").
+const GROUPS = [
+  { key: "achat", label: "Achat", match: (d) => d === "Achat" || d === "Renforcer" },
+  { key: "surveiller", label: "Surveiller", match: (d) => d === "Surveiller" },
+  { key: "alleger", label: "Alléger", match: (d) => d != null && d !== "Achat" && d !== "Renforcer" && d !== "Surveiller" },
+  { key: "none", label: "Sans décision", match: (d) => d == null },
+];
+
+const MIN_CONFIDENCE_OPTIONS = [0, 50, 65, 75];
+
+// Les valeurs manquantes vont toujours en bas, quel que soit le sens du tri.
+function compareRows(a, b, key, dir) {
+  const x = a[key];
+  const y = b[key];
+  if (x == null && y == null) return 0;
+  if (x == null) return 1;
+  if (y == null) return -1;
+  const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "fr");
+  return dir === "asc" ? c : -c;
+}
 
 function Message({ children, color = "var(--text-dim)" }) {
   return (
@@ -28,7 +62,26 @@ function Message({ children, color = "var(--text-dim)" }) {
 
 export default function Cac40Panel({ query }) {
   const report = query.data;
-  const rows = report?.data?.cac40 ?? [];
+  const rows = useMemo(() => report?.data?.cac40 ?? [], [report]);
+  const [sort, setSort] = useState({ key: "confidence", dir: "desc" });
+  const [figure, setFigure] = useState("");
+  const [minConfidence, setMinConfidence] = useState(0);
+  const [collapsed, setCollapsed] = useState({});
+
+  const figures = useMemo(() => [...new Set(rows.map((r) => r.pattern_type).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), [rows]);
+  const visible = useMemo(
+    () => rows.filter((r) => (!figure || r.pattern_type === figure) && (minConfidence === 0 || (r.confidence ?? -1) >= minConfidence)),
+    [rows, figure, minConfidence],
+  );
+  const groups = useMemo(
+    () =>
+      GROUPS.map((g) => ({
+        ...g,
+        rows: visible.filter((r) => g.match(r.decision_type)).sort((a, b) => compareRows(a, b, sort.key, sort.dir)),
+      })).filter((g) => g.rows.length > 0),
+    [visible, sort],
+  );
+  const toggleSort = (key) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "name" || key === "sector" || key === "pattern_type" ? "asc" : "desc" }));
   return (
     <section aria-label="Valeurs du CAC 40" className="gd-panel min-w-0">
       <h2 className="display m-0 text-[14px] font-semibold">Valeurs du CAC 40{report ? ` (${rows.length})` : ""}</h2>
@@ -43,6 +96,34 @@ export default function Cac40Panel({ query }) {
             Données du rapport du {dateFr(report.created_at)}. Décision = dernière décision de George sur la valeur à cette date (figure détectée et
             confiance). Ce ne sont pas des recommandations personnalisées.
           </Message>
+          {rows.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 text-[12px]" style={{ color: "var(--text-dim)" }}>
+              <label className="flex items-center gap-1.5">
+                Figure
+                <select className="gd-btn" value={figure} onChange={(e) => setFigure(e.target.value)}>
+                  <option value="">Toutes</option>
+                  {figures.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-1.5">
+                Confiance min.
+                <select className="gd-btn" value={minConfidence} onChange={(e) => setMinConfidence(Number(e.target.value))}>
+                  {MIN_CONFIDENCE_OPTIONS.map((v) => (
+                    <option key={v} value={v}>
+                      {v === 0 ? "Toutes" : `≥ ${v} %`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span>
+                {visible.length} / {rows.length} valeurs
+              </span>
+            </div>
+          )}
           {rows.length === 0 ? (
             <Message>Aucune valeur du CAC 40 en base.</Message>
           ) : (
@@ -52,23 +133,57 @@ export default function Cac40Panel({ query }) {
                 <thead>
                   <tr>
                     {COLUMNS.map((c) => (
-                      <th key={c.key} scope="col" className={`py-1.5 px-2 font-medium border-b ${c.align === "right" ? "text-right" : "text-left"}`} style={{ borderColor: "var(--hairline)", color: "var(--text-dim)" }}>
-                        {c.label}
+                      <th
+                        key={c.key}
+                        scope="col"
+                        aria-sort={sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+                        className={`py-1.5 px-2 font-medium border-b ${c.align === "right" ? "text-right" : "text-left"}`}
+                        style={{ borderColor: "var(--hairline)", color: "var(--text-dim)" }}
+                      >
+                        <button type="button" onClick={() => toggleSort(c.key)} className="font-medium cursor-pointer" style={{ color: "inherit" }}>
+                          {c.label}
+                          {sort.key === c.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}
+                        </button>
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.symbol}>
-                      {COLUMNS.map((c) => (
-                        <td key={c.key} className={`py-1.5 px-2 border-b ${c.align === "right" ? "text-right mono" : ""}`} style={{ borderColor: "var(--hairline)" }}>
-                          {c.render ? c.render(row) : row[c.key] ?? "—"}
-                        </td>
-                      ))}
+                {groups.length === 0 && (
+                  <tbody>
+                    <tr>
+                      <td colSpan={COLUMNS.length} className="py-3 px-2" style={{ color: "var(--text-dim)" }}>
+                        Aucune valeur ne correspond aux filtres.
+                      </td>
                     </tr>
-                  ))}
-                </tbody>
+                  </tbody>
+                )}
+                {groups.map((g) => (
+                  <tbody key={g.key}>
+                    <tr>
+                      <th scope="rowgroup" colSpan={COLUMNS.length} className="text-left py-1.5 px-2 border-b" style={{ borderColor: "var(--hairline)" }}>
+                        <button
+                          type="button"
+                          aria-expanded={!collapsed[g.key]}
+                          onClick={() => setCollapsed((c) => ({ ...c, [g.key]: !c[g.key] }))}
+                          className="cursor-pointer font-medium"
+                          style={{ color: "inherit" }}
+                        >
+                          {collapsed[g.key] ? "▸" : "▾"} {g.label} ({g.rows.length})
+                        </button>
+                      </th>
+                    </tr>
+                    {!collapsed[g.key] &&
+                      g.rows.map((row) => (
+                        <tr key={row.symbol}>
+                          {COLUMNS.map((c) => (
+                            <td key={c.key} className={`py-1.5 px-2 border-b ${c.align === "right" ? "text-right mono" : ""}`} style={{ borderColor: "var(--hairline)" }}>
+                              {c.render ? c.render(row) : row[c.key] ?? "—"}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                  </tbody>
+                ))}
               </table>
             </div>
           )}

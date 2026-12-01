@@ -158,9 +158,6 @@ export default function Univers() {
           {/* En-tête */}
           <header className="flex flex-wrap items-start justify-between" style={{ gap: "16px 40px" }}>
             <div className="flex flex-col gap-1" style={{ minWidth: 260 }}>
-              <h1 className="display m-0 text-[20px] font-semibold">
-                George / <span>Univers</span>
-              </h1>
               <div className="gd-label" style={{ color: "var(--text-dim)" }}>
                 CAC 40 &amp; CAC Mid 60 → décisions expliquées
               </div>
