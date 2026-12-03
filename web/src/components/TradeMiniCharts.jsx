@@ -43,7 +43,7 @@ export function LevelsGauge({ stop, entry, target, close, width = 110 }) {
   const text = `Stop ${eur(stop)}, objectif ${eur(target)}${entry != null ? `, entrée ${eur(entry)}` : ""}${close != null ? `, cours ${eur(close)}` : ""}`;
   return (
     <span className="inline-flex flex-col items-start gap-0.5" title={text}>
-      <span aria-hidden="true" className="relative block rounded-full" style={{ width, height: 6, background: `linear-gradient(to right, ${stopLeft ? DOWN : UP}55, ${stopLeft ? UP : DOWN}55)` }}>
+      <span aria-hidden="true" className="relative block rounded-full" style={{ width, height: 6, background: `linear-gradient(to right, color-mix(in srgb, ${stopLeft ? DOWN : UP} 45%, transparent), color-mix(in srgb, ${stopLeft ? UP : DOWN} 45%, transparent))` }}>
         {entry != null && <span className="absolute top-[-2px] block" style={{ left: `${pos(entry)}%`, width: 1.5, height: 10, background: "var(--text-dim)" }} />}
         {close != null && <span className="absolute block rounded-full" style={{ left: `calc(${pos(close)}% - 4px)`, top: -1, width: 8, height: 8, background: "var(--text)", border: "1px solid var(--bg, #0e1424)" }} />}
       </span>
