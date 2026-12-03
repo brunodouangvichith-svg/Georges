@@ -44,12 +44,10 @@ def _sources() -> list[dict]:
     return out
 
 
-def _filter_relevant(sources: list[dict]) -> list[dict]:
+def _filter_relevant(sources: list[dict]) -> list[dict] | None:
     """Contrôle de pertinence par le LLM (trader énergie) : écarte spam, hors-sujet et
-    contenu non vérifiable, puis renumérote [n]. En cas d'échec du LLM ou de réponse
-    illisible, on garde tout (l'analyse dégrade, elle n'échoue pas)."""
-    if not sources:
-        return sources
+    contenu non vérifiable, puis renumérote [n]. Renvoie `None` si le LLM échoue ou répond
+    de façon illisible : l'appelant garde alors les sources brutes sans les mettre en cache."""
     brief = [{"n": s["n"], "theme": s["theme"], "titre": s["titre"], "url": s["url"], "extrait": s["extrait"][:300]} for s in sources]
     try:
         raw = mistral_client.complete(
@@ -60,8 +58,8 @@ def _filter_relevant(sources: list[dict]) -> list[dict]:
         )
         keep = {int(n) for n in json.loads(re.search(r"\[.*?\]", raw, re.S).group())}
     except (mistral_client.MistralUnavailableError, AttributeError, ValueError, TypeError):
-        logger.warning("Contrôle de pertinence des sources énergie indisponible : sources conservées")
-        return sources
+        logger.warning("Contrôle de pertinence des sources énergie indisponible : sources brutes, sans cache")
+        return None
     kept = [s | {"n": i} for i, s in enumerate((s for s in sources if s["n"] in keep), 1)]
     logger.info("Sources énergie pertinentes : %d/%d", len(kept), len(sources))
     return kept
@@ -69,12 +67,17 @@ def _filter_relevant(sources: list[dict]) -> list[dict]:
 
 def _cached_sources() -> list[dict]:
     """Sources gardées séparément : un échec Mistral ne refait pas les 4 recherches Tavily.
-    Une liste vide (Tavily en panne ou quota épuisé) n'est jamais mise en cache."""
-    if _cache["sources"] and time.time() - _cache["sources_at"] < CACHE_SECONDS:
+    Pas de cache si Tavily ne renvoie rien (panne, quota) ni si le filtre a échoué ;
+    un filtre qui ne garde rien est mis en cache (sinon chaque clic refait 4 recherches)."""
+    if _cache["sources"] is not None and time.time() - _cache["sources_at"] < CACHE_SECONDS:
         return _cache["sources"]
-    sources = _filter_relevant(_sources())
-    if sources:
-        _cache.update(sources=sources, sources_at=time.time())
+    raw = _sources()
+    if not raw:
+        return raw
+    sources = _filter_relevant(raw)
+    if sources is None:
+        return raw
+    _cache.update(sources=sources, sources_at=time.time())
     return sources
 
 

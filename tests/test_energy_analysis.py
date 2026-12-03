@@ -39,7 +39,9 @@ def test_empty_sources_are_not_cached(monkeypatch):
 def test_llm_failure_reuses_cached_sources(monkeypatch):
     searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
 
-    def down(*a, **k):
+    def down(system, *a, **k):
+        if "tableau JSON" in system:
+            return "[1]"  # le filtre répond, seule l'analyse échoue
         raise mistral_client.MistralUnavailableError("down")
 
     monkeypatch.setattr(mistral_client, "complete", down)
@@ -52,7 +54,7 @@ def test_llm_failure_reuses_cached_sources(monkeypatch):
 def test_new_prices_trigger_a_fresh_analysis_but_reuse_sources(monkeypatch):
     searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
     calls = []
-    monkeypatch.setattr(mistral_client, "complete", lambda *a, **k: calls.append(1) or "x")
+    monkeypatch.setattr(mistral_client, "complete", lambda s, *a, **k: calls.append(1) or ("[1]" if "tableau JSON" in s else "x"))
     energy_analysis.generate([{"matiere": "BRENT", "prix": 90.0}])
     energy_analysis.generate([{"matiere": "BRENT", "prix": 91.0}])
     assert len(calls) == 3 and len(searches) == len(energy_analysis.QUERIES)  # 1 filtre + 2 analyses
@@ -99,3 +101,19 @@ def test_filter_failure_keeps_all_sources(monkeypatch):
 
     monkeypatch.setattr(mistral_client, "complete", fake)
     assert len(energy_analysis.generate([])["sources"]) == 1
+
+
+def test_filter_failure_is_not_cached(monkeypatch):
+    searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "illisible" if "tableau JSON" in s else "ok")
+    energy_analysis.generate([{"p": 1}])
+    energy_analysis.generate([{"p": 2}])
+    assert len(searches) == 2 * len(energy_analysis.QUERIES)  # sources brutes non mises en cache : on refiltre
+
+
+def test_empty_filter_result_is_cached(monkeypatch):
+    searches = _search(monkeypatch, [{"titre": "spam", "extrait": "e", "url": "u"}])
+    monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "[]" if "tableau JSON" in s else "ok")
+    out = energy_analysis.generate([{"p": 1}])
+    energy_analysis.generate([{"p": 2}])
+    assert out["sources"] == [] and len(searches) == len(energy_analysis.QUERIES)
