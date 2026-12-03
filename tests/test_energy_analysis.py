@@ -170,3 +170,40 @@ def test_filter_retry_is_throttled(monkeypatch):
     energy_analysis.generate([{"p": 1}])
     energy_analysis.generate([{"p": 2}])
     assert len(filters) == 1  # pas de nouvel essai du filtre avant FILTER_RETRY_SECONDS
+
+
+@pytest.mark.parametrize(
+    "reply, expected",
+    [
+        ("[2]\n\n(voir [3] pour le détail)", {2}),  # note après la réponse
+        ("Je garde :\n[1, 3]\nSource [2] écartée.", {1, 3}),
+        ("Les [n] retenus : [2]", {2}),  # tableau au milieu d'une phrase
+        ("[]", set()),
+    ],
+)
+def test_parse_keep_prefers_the_array_alone_on_its_line(reply, expected):
+    assert energy_analysis._parse_keep(reply) == expected
+
+
+def test_parse_keep_rejects_a_reply_without_array():
+    with pytest.raises(IndexError):
+        energy_analysis._parse_keep("aucune source")
+
+
+def test_concurrent_requests_search_once(monkeypatch):
+    import threading
+    import time
+
+    searches = []
+
+    def slow_search(*a, **k):
+        searches.append(1)
+        time.sleep(0.05)
+        return [{"titre": "t", "extrait": "e", "url": "u"}]
+
+    monkeypatch.setattr(web_search, "search", slow_search)
+    monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "[1]" if "tableau JSON" in s else "ok")
+    threads = [threading.Thread(target=energy_analysis.generate, args=([{"p": i}],)) for i in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(searches) == len(energy_analysis.QUERIES)  # une seule série malgré 4 requêtes simultanées
