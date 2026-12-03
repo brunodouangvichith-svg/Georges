@@ -31,7 +31,9 @@ NEWS_DAYS = 7
 _cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sources": None, "filtered": False, "filter_try_at": 0.0}
 
 
-_lock = threading.Lock()  # FastAPI exécute les routes sync dans un pool de threads
+# FastAPI exécute les routes sync dans un pool de threads.
+_lock = threading.Lock()  # accès très courts à `_cache` (lecture / écriture), jamais pendant un appel réseau
+_refresh_lock = threading.Lock()  # sérialise le rafraîchissement des sources (recherches + filtre)
 
 
 def _sources() -> list[dict]:
@@ -54,10 +56,11 @@ _ARRAY = r"\[[\d,\s]*\]"
 
 def _parse_keep(raw: str) -> set[int]:
     """Numéros retenus. La réponse attendue est un tableau seul sur sa ligne : on prend le
-    dernier ; sinon (tableau au milieu d'une phrase) le dernier tableau du texte. Un « [3] »
-    cité dans une note après la réponse ne la remplace donc plus. Lève IndexError/ValueError."""
-    candidates = re.findall(rf"^\s*{_ARRAY}\s*$", raw, re.M) or re.findall(_ARRAY, raw)
-    return {int(n) for n in json.loads(candidates[-1])}
+    premier (une note ou un renvoi « [1] » après la réponse ne la remplace pas) ; sinon
+    (tableau au milieu d'une phrase) le dernier tableau du texte. Lève IndexError/ValueError."""
+    alone = re.findall(rf"^\s*{_ARRAY}\s*$", raw, re.M)
+    candidate = alone[0] if alone else re.findall(_ARRAY, raw)[-1]
+    return {int(n) for n in json.loads(candidate)}
 
 
 def _filter_relevant(sources: list[dict]) -> list[dict] | None:
@@ -87,23 +90,26 @@ def _cached_sources() -> tuple[list[dict], bool]:
     Pas de cache si Tavily ne renvoie rien (panne, quota). Si le filtre échoue, les sources
     brutes sont gardées (`filtered=False`) et seul le filtre est retenté, après FILTER_RETRY_SECONDS.
     Un filtre qui ne garde rien est mis en cache (sinon chaque clic refait 4 recherches).
-    Renvoie `(sources, filtrées)`. Le verrou sérialise les requêtes concurrentes : la seconde
-    attend puis lit le cache au lieu de relancer 4 recherches Tavily."""
-    with _lock:
-        return _cached_sources_locked()
-
-
-def _cached_sources_locked() -> tuple[list[dict], bool]:
-    fresh = _cache["sources"] is not None and time.time() - _cache["sources_at"] < CACHE_SECONDS
-    if fresh and (_cache["filtered"] or time.time() - _cache["filter_try_at"] < FILTER_RETRY_SECONDS):
-        return _cache["sources"], _cache["filtered"]
-    raw = _cache["sources"] if fresh else _sources()
-    if not raw:
-        return raw, False
-    sources = _filter_relevant(raw)
-    _cache.update(sources=raw if sources is None else sources, filtered=sources is not None,
-                  sources_at=_cache["sources_at"] if fresh else time.time(), filter_try_at=time.time())
-    return _cache["sources"], _cache["filtered"]
+    Renvoie `(sources, filtrées)`. `_refresh_lock` sérialise les rafraîchissements : le second
+    attend puis lit le cache au lieu de relancer 4 recherches Tavily. `_lock` reste libre pendant
+    les appels réseau, donc une requête servie par le cache n'attend jamais un rafraîchissement."""
+    with _refresh_lock:
+        with _lock:
+            sources, filtered = _cache["sources"], _cache["filtered"]
+            fresh = sources is not None and time.time() - _cache["sources_at"] < CACHE_SECONDS
+            throttled = time.time() - _cache["filter_try_at"] < FILTER_RETRY_SECONDS
+            sources_at = _cache["sources_at"]
+        if fresh and (filtered or throttled):
+            return sources, filtered
+        raw = sources if fresh else _sources()
+        if not raw:
+            return raw, False
+        kept = _filter_relevant(raw)
+        result = raw if kept is None else kept
+        with _lock:
+            _cache.update(sources=result, filtered=kept is not None,
+                          sources_at=sources_at if fresh else time.time(), filter_try_at=time.time())
+        return result, kept is not None
 
 
 def generate(prices: list[dict]) -> dict:

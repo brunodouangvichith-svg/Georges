@@ -176,6 +176,7 @@ def test_filter_retry_is_throttled(monkeypatch):
     "reply, expected",
     [
         ("[2]\n\n(voir [3] pour le détail)", {2}),  # note après la réponse
+        ("[2,3]\n\n[1]", {2, 3}),  # renvoi seul sur sa ligne après la réponse
         ("Je garde :\n[1, 3]\nSource [2] écartée.", {1, 3}),
         ("Les [n] retenus : [2]", {2}),  # tableau au milieu d'une phrase
         ("[]", set()),
@@ -191,8 +192,8 @@ def test_parse_keep_rejects_a_reply_without_array():
 
 
 def test_concurrent_requests_search_once(monkeypatch):
-    import threading
     import time
+    from concurrent.futures import ThreadPoolExecutor
 
     searches = []
 
@@ -203,7 +204,22 @@ def test_concurrent_requests_search_once(monkeypatch):
 
     monkeypatch.setattr(web_search, "search", slow_search)
     monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "[1]" if "tableau JSON" in s else "ok")
-    threads = [threading.Thread(target=energy_analysis.generate, args=([{"p": i}],)) for i in range(4)]
-    [t.start() for t in threads]
-    [t.join() for t in threads]
+    with ThreadPoolExecutor(4) as pool:
+        futures = [pool.submit(energy_analysis.generate, [{"p": i}]) for i in range(4)]
+        for f in futures:
+            f.result()  # relève toute exception levée dans un thread
     assert len(searches) == len(energy_analysis.QUERIES)  # une seule série malgré 4 requêtes simultanées
+
+
+def test_cache_hit_does_not_wait_for_a_source_refresh(monkeypatch):
+    import threading
+
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "[1]" if "tableau JSON" in s else "ok")
+    energy_analysis.generate([{"p": 1}])  # remplit le cache
+    done = threading.Event()
+    with energy_analysis._refresh_lock:  # un rafraîchissement lent est en cours
+        t = threading.Thread(target=lambda: (energy_analysis.generate([{"p": 1}]), done.set()))
+        t.start()
+        assert done.wait(2)  # servi par le cache sans attendre le verrou de rafraîchissement
+    t.join()
