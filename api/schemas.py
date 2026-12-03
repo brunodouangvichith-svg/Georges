@@ -125,6 +125,12 @@ class EnergyPriceOut(BaseModel):
     snapshot_date: date
 
 
+class EnergyAnalysisOut(BaseModel):
+    analysis: str
+    sources: list[dict]
+    generated_at: int
+
+
 class NewsItemOut(BaseModel):
     """Voir `api/routers/news.py` — pas de `model_config(from_attributes=True)`
     ici : construit directement depuis un dict yfinance, pas un objet ORM."""

@@ -75,6 +75,11 @@ export function useEnergyPrices() {
   return useQuery({ queryKey: ["energy-prices"], queryFn: () => apiFetch("/energy-prices") });
 }
 
+// Analyse IA du marché de l'énergie : mutation (appel LLM + web, mise en cache 6 h côté serveur).
+export function useEnergyAnalysis() {
+  return useMutation({ mutationFn: () => apiPost("/energy-prices/analysis") });
+}
+
 export function useDecisions({ decisionType, status, basketId, limit = 100 } = {}) {
   return useQuery({
     queryKey: ["decisions", { decisionType, status, basketId, limit }],

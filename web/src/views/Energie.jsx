@@ -1,4 +1,5 @@
-import { useEnergyPrices } from "../api/queries";
+import { useEnergyAnalysis, useEnergyPrices } from "../api/queries";
+import MarkdownText from "../components/MarkdownText";
 import { dateFr, nf, signed } from "../lib/format";
 
 // Écran « Marché d'énergie » : dernier cours connu et variation sur 24 h,
@@ -19,6 +20,41 @@ function Message({ children }) {
     <div className="text-[12.5px]" style={{ color: "var(--text-dim)" }}>
       {children}
     </div>
+  );
+}
+
+// Encadré d'analyse IA (météo + conflits régionaux) : déclenché par un clic,
+// car chaque génération coûte des appels web + LLM (cache serveur 6 h).
+function AnalysisBox() {
+  const { mutate, data, isPending, isError } = useEnergyAnalysis();
+  const sourceNumbers = new Set(data?.sources.map((x) => x.n));
+  return (
+    <section aria-label="Analyse du marché de l'énergie" className="border rounded-[10px] p-4 flex flex-col gap-3" style={{ borderColor: "var(--accent)", background: "var(--panel)" }}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="m-0 text-[14px] font-semibold">Analyse IA : météo et tensions géopolitiques</h2>
+        <button type="button" onClick={() => mutate()} disabled={isPending} className="border rounded-md px-3 py-1 text-[12px]" style={{ borderColor: "var(--hairline)" }}>
+          {isPending ? "Analyse en cours…" : data ? "Actualiser" : "Lancer l'analyse"}
+        </button>
+      </div>
+      {isError && (
+        <div role="alert" className="text-[12.5px]" style={{ color: "var(--negative)" }}>
+          Analyse indisponible pour le moment, réessaie dans quelques instants.
+        </div>
+      )}
+      {data && (
+        <>
+          <MarkdownText markdown={data.analysis} sourceNumbers={sourceNumbers} />
+          <ol className="m-0 pl-4 text-[11px]" style={{ color: "var(--text-dim)" }}>
+            {data.sources.map((x) => (
+              <li key={x.n} id={`source-${x.n}`}>
+                <a href={x.url} target="_blank" rel="noopener noreferrer">{x.titre}</a>
+              </li>
+            ))}
+          </ol>
+          <div className="text-[11px]" style={{ color: "var(--text-dim)" }}>Généré par IA à partir de sources web, pas un conseil d'investissement.</div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -70,6 +106,7 @@ export default function Energie() {
             </div>
           )}
         </section>
+        <AnalysisBox />
       </div>
     </div>
   );
