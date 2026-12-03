@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 PROMPT_NAME = "energy_analysis_system.txt"
 FILTER_PROMPT_NAME = "energy_sources_filter_system.txt"
+FILTER_RETRY_SECONDS = 300  # après un échec du filtre : pas de nouvel essai avant 5 min (évite de doubler la latence en panne Mistral)
 CACHE_SECONDS = 6 * 3600  # protège le quota Tavily/Mistral : 4 recherches par génération
 QUERIES = (
     ("Météo", "weather forecast cold snap heatwave hurricane impact oil gas demand"),
@@ -26,7 +27,7 @@ QUERIES = (
 RESULTS_PER_QUERY = 3
 NEWS_DAYS = 7
 
-_cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sources": None, "filtered": False}
+_cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sources": None, "filtered": False, "filter_try_at": 0.0}
 
 
 def _sources() -> list[dict]:
@@ -72,14 +73,14 @@ def _cached_sources() -> list[dict]:
     brutes sont gardées (`filtered=False`) et seul le filtre est retenté à la requête suivante.
     Un filtre qui ne garde rien est mis en cache (sinon chaque clic refait 4 recherches)."""
     fresh = _cache["sources"] is not None and time.time() - _cache["sources_at"] < CACHE_SECONDS
-    if fresh and _cache["filtered"]:
+    if fresh and (_cache["filtered"] or time.time() - _cache["filter_try_at"] < FILTER_RETRY_SECONDS):
         return _cache["sources"]
     raw = _cache["sources"] if fresh else _sources()
     if not raw:
         return raw
     sources = _filter_relevant(raw)
     _cache.update(sources=raw if sources is None else sources, filtered=sources is not None,
-                  sources_at=_cache["sources_at"] if fresh else time.time())
+                  sources_at=_cache["sources_at"] if fresh else time.time(), filter_try_at=time.time())
     return _cache["sources"]
 
 
@@ -98,6 +99,6 @@ def generate(prices: list[dict]) -> dict:
         temperature=0.2,
     )
     value = {"analysis": text.strip(), "sources": [{"n": s["n"], "titre": s["titre"], "url": s["url"]} for s in sources], "generated_at": int(time.time())}
-    if sources:  # pas de cache pour une analyse sans aucune source web
+    if sources and _cache["filtered"]:  # ni sans source web, ni sur des sources non filtrées
         _cache.update(at=time.time(), value=value, key=key)
     return value

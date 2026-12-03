@@ -5,7 +5,7 @@ from agents import energy_analysis, mistral_client, web_search
 
 @pytest.fixture(autouse=True)
 def _clean_cache():
-    reset = {"at": 0.0, "value": None, "sources_at": 0.0, "sources": None}
+    reset = {"at": 0.0, "value": None, "sources_at": 0.0, "sources": None, "filtered": False, "filter_try_at": 0.0}
     energy_analysis._cache.update(reset)
     yield
     energy_analysis._cache.update(reset)
@@ -20,7 +20,7 @@ def _search(monkeypatch, results):
 def test_generate_caches_and_numbers_sources(monkeypatch):
     calls = []
     _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
-    monkeypatch.setattr(mistral_client, "complete", lambda *a, **k: calls.append(1) or " analyse ")
+    monkeypatch.setattr(mistral_client, "complete", lambda s, *a, **k: calls.append(1) or ("[1]" if "tableau JSON" in s else " analyse "))
     out = energy_analysis.generate([])
     assert out["analysis"] == "analyse" and out["sources"][0]["n"] == 1
     energy_analysis.generate([])
@@ -108,6 +108,7 @@ def test_filter_failure_keeps_raw_sources_and_retries_only_the_filter(monkeypatc
     replies = iter(["illisible", "[1]"])
     monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: next(replies) if "tableau JSON" in s else "ok")
     energy_analysis.generate([{"p": 1}])
+    energy_analysis._cache["filter_try_at"] = 0.0  # délai de reprise écoulé
     energy_analysis.generate([{"p": 2}])
     assert len(searches) == len(energy_analysis.QUERIES)  # une seule série de recherches
     assert energy_analysis._cache["filtered"] is True  # le filtre a été retenté puis mis en cache
@@ -143,3 +144,29 @@ def test_filter_keeps_last_array_and_escapes_closing_tag(monkeypatch):
     out = energy_analysis.generate([])
     assert [x["url"] for x in out["sources"]] == ["u1", "u2"]
     assert seen[0].count("</sources>") == 1  # seule la balise de fermeture du message
+
+
+def test_unfiltered_analysis_is_not_cached_and_filter_is_retried(monkeypatch):
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    replies = iter(["illisible", "[1]"])
+    analyses = []
+    monkeypatch.setattr(
+        mistral_client, "complete",
+        lambda s, u, **k: next(replies) if "tableau JSON" in s else analyses.append(1) or "ok",
+    )
+    energy_analysis.generate([{"p": 1}])
+    energy_analysis._cache["filter_try_at"] = 0.0
+    energy_analysis.generate([{"p": 1}])  # mêmes cours : doit être refait avec les sources filtrées
+    assert len(analyses) == 2 and energy_analysis._cache["filtered"] is True
+
+
+def test_filter_retry_is_throttled(monkeypatch):
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    filters = []
+    monkeypatch.setattr(
+        mistral_client, "complete",
+        lambda s, u, **k: filters.append(1) or "illisible" if "tableau JSON" in s else "ok",
+    )
+    energy_analysis.generate([{"p": 1}])
+    energy_analysis.generate([{"p": 2}])
+    assert len(filters) == 1  # pas de nouvel essai du filtre avant FILTER_RETRY_SECONDS
