@@ -83,7 +83,6 @@ def _filter_relevant(sources: list[dict]) -> list[dict] | None:
             # \u003c échappé : une source ne peut pas refermer la balise <sources>
             f"<sources>\n{json.dumps(brief, ensure_ascii=False).replace('<', chr(92) + 'u003c')}\n</sources>",
             temperature=0,
-            allow_fallback=False,
         )
         keep = _parse_keep(raw)
     except (mistral_client.MistralUnavailableError, IndexError, ValueError, TypeError):
