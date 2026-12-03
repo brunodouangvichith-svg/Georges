@@ -24,7 +24,7 @@ def test_generate_caches_and_numbers_sources(monkeypatch):
     out = energy_analysis.generate([])
     assert out["analysis"] == "analyse" and out["sources"][0]["n"] == 1
     energy_analysis.generate([])
-    assert len(calls) == 1  # second appel servi par le cache
+    assert len(calls) == 2  # filtre + analyse, le second appel est servi par le cache
 
 
 def test_empty_sources_are_not_cached(monkeypatch):
@@ -55,7 +55,7 @@ def test_new_prices_trigger_a_fresh_analysis_but_reuse_sources(monkeypatch):
     monkeypatch.setattr(mistral_client, "complete", lambda *a, **k: calls.append(1) or "x")
     energy_analysis.generate([{"matiere": "BRENT", "prix": 90.0}])
     energy_analysis.generate([{"matiere": "BRENT", "prix": 91.0}])
-    assert len(calls) == 2 and len(searches) == len(energy_analysis.QUERIES)
+    assert len(calls) == 3 and len(searches) == len(energy_analysis.QUERIES)  # 1 filtre + 2 analyses
 
 
 def test_analysis_route_requires_auth_and_releases_the_db(monkeypatch):
@@ -75,3 +75,27 @@ def test_analysis_route_requires_auth_and_releases_the_db(monkeypatch):
     monkeypatch.setitem(app.dependency_overrides, deps.get_db, lambda: fake_db)
     response = client.post("/energy-prices/analysis")
     assert response.status_code == 200 and response.json()["analysis"] == "ok" and closed == [1]
+
+
+def test_irrelevant_sources_are_filtered_and_renumbered(monkeypatch):
+    results = [{"titre": f"t{i}", "extrait": "e", "url": f"u{i}"} for i in range(3)]
+    monkeypatch.setattr(web_search, "search", lambda *a, **k: results)
+
+    def fake(system, user, **k):
+        return "[1, 3]" if "tableau JSON" in system else "ok"
+
+    monkeypatch.setattr(mistral_client, "complete", fake)
+    out = energy_analysis.generate([])
+    assert [s["url"] for s in out["sources"]] == ["u0", "u2"] and [s["n"] for s in out["sources"]] == [1, 2]
+
+
+def test_filter_failure_keeps_all_sources(monkeypatch):
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+
+    def fake(system, user, **k):
+        if "tableau JSON" in system:
+            raise mistral_client.MistralUnavailableError("down")
+        return "ok"
+
+    monkeypatch.setattr(mistral_client, "complete", fake)
+    assert len(energy_analysis.generate([])["sources"]) == 1

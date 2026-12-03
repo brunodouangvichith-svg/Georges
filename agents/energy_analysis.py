@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 
 from agents import mistral_client, web_search
@@ -14,6 +15,7 @@ from agents.web_search import WebSearchUnavailableError
 logger = logging.getLogger(__name__)
 
 PROMPT_NAME = "energy_analysis_system.txt"
+FILTER_PROMPT_NAME = "energy_sources_filter_system.txt"
 CACHE_SECONDS = 6 * 3600  # protège le quota Tavily/Mistral : 4 recherches par génération
 QUERIES = (
     ("Météo", "weather forecast cold snap heatwave hurricane impact oil gas demand"),
@@ -42,12 +44,35 @@ def _sources() -> list[dict]:
     return out
 
 
+def _filter_relevant(sources: list[dict]) -> list[dict]:
+    """Contrôle de pertinence par le LLM (trader énergie) : écarte spam, hors-sujet et
+    contenu non vérifiable, puis renumérote [n]. En cas d'échec du LLM ou de réponse
+    illisible, on garde tout (l'analyse dégrade, elle n'échoue pas)."""
+    if not sources:
+        return sources
+    brief = [{"n": s["n"], "theme": s["theme"], "titre": s["titre"], "url": s["url"], "extrait": s["extrait"][:300]} for s in sources]
+    try:
+        raw = mistral_client.complete(
+            mistral_client.load_system_prompt(FILTER_PROMPT_NAME),
+            json.dumps(brief, ensure_ascii=False),
+            temperature=0,
+            allow_fallback=False,
+        )
+        keep = {int(n) for n in json.loads(re.search(r"\[.*?\]", raw, re.S).group())}
+    except (mistral_client.MistralUnavailableError, AttributeError, ValueError, TypeError):
+        logger.warning("Contrôle de pertinence des sources énergie indisponible : sources conservées")
+        return sources
+    kept = [s | {"n": i} for i, s in enumerate((s for s in sources if s["n"] in keep), 1)]
+    logger.info("Sources énergie pertinentes : %d/%d", len(kept), len(sources))
+    return kept
+
+
 def _cached_sources() -> list[dict]:
     """Sources gardées séparément : un échec Mistral ne refait pas les 4 recherches Tavily.
     Une liste vide (Tavily en panne ou quota épuisé) n'est jamais mise en cache."""
     if _cache["sources"] and time.time() - _cache["sources_at"] < CACHE_SECONDS:
         return _cache["sources"]
-    sources = _sources()
+    sources = _filter_relevant(_sources())
     if sources:
         _cache.update(sources=sources, sources_at=time.time())
     return sources
