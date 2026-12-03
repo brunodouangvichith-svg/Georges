@@ -63,6 +63,16 @@ def test_recent_closes_computes_the_weekly_change():
     fake_db = types.SimpleNamespace(execute=lambda stmt: rows)
     result = strategic_report._recent_closes(fake_db, ["A"], datetime.date(2026, 10, 16))
     assert result["A"]["close"] == 25.0 and result["A"]["week_change_pct"] == 25.0
+    assert result["A"]["spark"][-1] == 25.0 and len(result["A"]["spark"]) == 15
+
+
+def test_cac40_table_carries_spark_and_levels():
+    context = _context()
+    context["prices"]["AIR.PA"]["spark"] = [1.0, 2.0]
+    context["decisions"]["AIR.PA"].update(entry_price=200.0, take_profit=230.0, stop_loss=190.0)
+    row = strategic_report.build_cac40_table(context)[0]
+    assert row["spark"] == [1.0, 2.0] and (row["entry_price"], row["take_profit"], row["stop_loss"]) == (200.0, 230.0, 190.0)
+    assert strategic_report.build_cac40_table(context)[2]["stop_loss"] is None  # valeur sans décision
 
 
 def test_cac40_table_has_every_security():

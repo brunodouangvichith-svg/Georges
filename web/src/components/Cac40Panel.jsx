@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import Cac40Bars3D from "./Cac40Bars3D";
+import { LevelsGauge, Sparkline } from "./TradeMiniCharts";
 import { decisionTagClass, scoreColor } from "../data";
 import { dateFr, eur, nf, signed } from "../lib/format";
 
@@ -14,8 +15,10 @@ const COLUMNS = [
   { key: "name", label: "Valeur", render: (r) => <span title={r.symbol}>{r.name}</span> },
   { key: "sector", label: "Secteur" },
   { key: "close", label: "Clôture", align: "right", render: (r) => eur(r.close) },
+  { key: "spark", label: "20 séances", sortable: false, render: (r) => <Sparkline values={r.spark} /> },
   { key: "week_change_pct", label: "5 séances", align: "right", render: (r) => <span style={{ color: changeColor(r.week_change_pct) }}>{signed(r.week_change_pct)}</span> },
   { key: "decision_type", label: "Décision", render: (r) => (r.decision_type ? <span className={decisionTagClass(r.decision_type)}>{r.decision_type}</span> : "—") },
+  { key: "levels", label: "Stop → objectif", sortable: false, render: (r) => <LevelsGauge stop={r.stop_loss} entry={r.entry_price} target={r.take_profit} close={r.close} /> },
   { key: "confidence", label: "Confiance", align: "right", render: (r) => <ConfidenceBar value={r.confidence} /> },
   { key: "pattern_type", label: "Figure" },
 ];
@@ -140,7 +143,7 @@ export default function Cac40Panel({ query }) {
             <Cac40Bars3D rows={visible} />
           ) : (
             <div className="overflow-x-auto gd-scrollbar" tabIndex={0} role="region" aria-label="Valeurs du CAC 40">
-              <table className="w-full text-[12.5px] border-collapse" style={{ minWidth: 560 }}>
+              <table className="w-full text-[12.5px] border-collapse" style={{ minWidth: 760 }}>
                 <caption className="sr-only">Valeurs du CAC 40</caption>
                 <thead>
                   <tr>
@@ -148,14 +151,18 @@ export default function Cac40Panel({ query }) {
                       <th
                         key={c.key}
                         scope="col"
-                        aria-sort={sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+                        aria-sort={c.sortable === false ? undefined : sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
                         className={`py-1.5 px-2 font-medium border-b ${c.align === "right" ? "text-right" : "text-left"}`}
                         style={{ borderColor: "var(--hairline)", color: "var(--text-dim)" }}
                       >
-                        <button type="button" onClick={() => toggleSort(c.key)} className="font-medium cursor-pointer py-1" style={{ color: "inherit", minHeight: 24 }}>
-                          {c.label}
-                          <span aria-hidden="true">{sort.key === c.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}</span>
-                        </button>
+                        {c.sortable === false ? (
+                          c.label
+                        ) : (
+                          <button type="button" onClick={() => toggleSort(c.key)} className="font-medium cursor-pointer py-1" style={{ color: "inherit", minHeight: 24 }}>
+                            {c.label}
+                            <span aria-hidden="true">{sort.key === c.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}</span>
+                          </button>
+                        )}
                       </th>
                     ))}
                   </tr>

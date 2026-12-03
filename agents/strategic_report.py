@@ -58,7 +58,8 @@ CAC40_INDEX_TICKER = "^FCHI"
 # `sortie_proposee` sans changer `decision_type` (qui reste "Achat") — lire
 # seulement `decision_type` ferait d'une sortie un achat.
 EXIT_STATUS_LABELS = {"sortie_proposee": "Sortie proposée", "cloturee": "Clôturée"}
-PRICE_LOOKBACK_DAYS = 20
+PRICE_LOOKBACK_DAYS = 32  # ~22 séances de bourse : de quoi tracer la courbe des 20 dernières
+SPARK_SESSIONS = 20
 WEEK_SESSIONS = 5
 ENERGY_CODES = ("BRENT_CRUDE_USD", "WTI_USD", "NATURAL_GAS_USD")
 
@@ -129,6 +130,9 @@ def _latest_decisions(db: Session, symbols: list[str]) -> dict[str, dict]:
             "status": decision.status,
             "confidence": _f(decision.confidence),
             "pattern_type": pattern_type,
+            "entry_price": _f(decision.entry_price),
+            "take_profit": _f(decision.take_profit),
+            "stop_loss": _f(decision.stop_loss),
             "created_at": decision.created_at.isoformat(),
         }
     return latest
@@ -157,6 +161,7 @@ def _recent_closes(db: Session, symbols: list[str], today: datetime.date) -> dic
             "close": last_close,
             "as_of": last_ts.date().isoformat(),
             "week_change_pct": None if not week else round((last_close / week - 1) * 100, 2),
+            "spark": [round(c, 2) for _, c in points[-SPARK_SESSIONS:]],
         }
     return result
 
@@ -360,6 +365,10 @@ def build_cac40_table(context: dict) -> list[dict]:
                 "decision_type": decision_label(decision),
                 "confidence": decision.get("confidence"),
                 "pattern_type": decision.get("pattern_type"),
+                "spark": price.get("spark"),
+                "entry_price": decision.get("entry_price"),
+                "take_profit": decision.get("take_profit"),
+                "stop_loss": decision.get("stop_loss"),
             }
         )
     return rows
