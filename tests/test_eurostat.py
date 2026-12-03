@@ -4,7 +4,14 @@ Les fixtures JSON-stat reproduisent la forme réelle vérifiée en direct
 contre `ec.europa.eu/eurostat/api/dissemination/...` (geo précède time dans
 `id`, `value` est un dict creux clé->valeur)."""
 
+import pytest
+
 from agents.collectors import eurostat
+
+
+@pytest.fixture(autouse=True)
+def _no_sleep(monkeypatch):
+    monkeypatch.setattr(eurostat.time, "sleep", lambda seconds: None)
 
 
 class _FakeResponse:
@@ -94,3 +101,31 @@ def test_collect_donnees_eurostat_skips_indicator_on_failure(monkeypatch):
     labels = {label: len(items) for label, items in groups}
     assert labels == {"Taux de chômage (zone euro)": 1}
     assert calls["n"] == 2
+
+
+def test_get_with_retry_succeeds_on_the_third_attempt(monkeypatch):
+    import requests
+
+    calls = []
+    pauses = []
+
+    def _flaky(*args, **kwargs):
+        calls.append(1)
+        if len(calls) < 3:
+            raise requests.ConnectionError("boom")
+        return _FakeResponse({"ok": True})
+
+    monkeypatch.setattr(eurostat.requests, "get", _flaky)
+    monkeypatch.setattr(eurostat.time, "sleep", pauses.append)
+    assert eurostat._get_with_retry("https://x.test", {}).json() == {"ok": True}
+    assert len(calls) == 3 and pauses == [1.5, 3.0]  # pas de pause après un succès
+
+
+def test_get_with_retry_gives_up_after_three_attempts_without_a_last_pause(monkeypatch):
+    import requests
+
+    pauses = []
+    monkeypatch.setattr(eurostat.requests, "get", lambda *a, **k: (_ for _ in ()).throw(requests.Timeout("slow")))
+    monkeypatch.setattr(eurostat.time, "sleep", pauses.append)
+    assert eurostat._get_with_retry("https://x.test", {}) is None
+    assert pauses == [1.5, 3.0]

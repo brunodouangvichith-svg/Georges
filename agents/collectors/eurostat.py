@@ -13,6 +13,7 @@ OAT dans `macro.py`."""
 from __future__ import annotations
 
 import logging
+import time
 
 import requests
 
@@ -21,7 +22,8 @@ from agents.orchestrator.types import CollectedItem
 logger = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT_SECONDS = 10
-MAX_RETRIES = 2
+MAX_RETRIES = 3  # 3 essais au total (était 2) : Eurostat échoue par intermittence depuis le serveur
+RETRY_PAUSE_SECONDS = 1.5  # pause croissante entre deux essais (1,5 s puis 3 s), jamais après le dernier
 
 EUROSTAT_URL_TEMPLATE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{dataset}"
 
@@ -55,6 +57,8 @@ def _get_with_retry(url: str, params: dict) -> requests.Response | None:
             return response
         except requests.RequestException as exc:
             logger.warning("Tentative %s/%s échouée pour %s : %s", attempt, MAX_RETRIES, url, exc)
+            if attempt < MAX_RETRIES:
+                time.sleep(RETRY_PAUSE_SECONDS * attempt)
     return None
 
 
