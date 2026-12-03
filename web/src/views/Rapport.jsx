@@ -265,7 +265,7 @@ export default function Rapport() {
                         <a href={s.url} target="_blank" rel="noreferrer noopener" style={{ color: "var(--accent)" }}>
                           {s.titre}
                         </a>{" "}
-                        <span style={{ color: "var(--text-dim)" }}>· {s.theme}</span>
+                        <span style={{ color: "var(--text-dim)" }}>· {s.theme}{s.fiabilite ? ` · ${s.fiabilite}` : ""}</span>
                       </span>
                     </li>
                   ))}

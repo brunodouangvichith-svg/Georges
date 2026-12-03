@@ -32,6 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from agents import mistral_client, web_search
+from agents.public_finance_refs import REFERENCES
 from agents.collectors import eurostat
 from agents.web_search import WebSearchUnavailableError
 from engine.compute_bond_yields import build_dashboard_summary
@@ -64,7 +65,7 @@ ENERGY_CODES = ("BRENT_CRUDE_USD", "WTI_USD", "NATURAL_GAS_USD")
 # Une requête par thème du rapport. 3 résultats chacune, actualités des 10
 # derniers jours seulement : ~6 appels Tavily par rapport généré à la demande.
 WEB_QUERIES = [
-    ("Finances publiques", "France déficit public dette publique Insee budget"),
+    ("Finances publiques", "France dépenses publiques 2026 déficit 5,1 % PIB loi de finances prélèvements obligatoires Rexecode OFCE"),
     ("Croissance, emploi, inflation", "France inflation chômage croissance PIB Insee"),
     ("Budget 2027", "projet de loi de finances 2027 France déficit Parlement"),
     ("Obligations", "OAT 10 ans spread Bund adjudication Agence France Trésor"),
@@ -277,8 +278,9 @@ def _since(months: int) -> str:
 def fetch_web_sources() -> list[dict]:
     """Extraits web numérotés `n` (1, 2, …), dédupliqués par URL. Une requête
     en échec est ignorée, jamais bloquante."""
-    sources: list[dict] = []
-    seen: set[str] = set()
+    # Références de finances publiques fournies en amont, numérotées en premier.
+    sources: list[dict] = [{**ref, "n": i} for i, ref in enumerate(REFERENCES, start=1)]
+    seen: set[str] = {ref["url"] for ref in REFERENCES}
     for theme, query in WEB_QUERIES:
         try:
             results = web_search.search(query, max_results=WEB_RESULTS_PER_QUERY, days=WEB_NEWS_DAYS)

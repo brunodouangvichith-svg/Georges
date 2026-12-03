@@ -100,8 +100,9 @@ def test_fetch_web_sources_numbers_and_dedupes(monkeypatch):
 
     monkeypatch.setattr(web_search, "search", fake_search)
     sources = strategic_report.fetch_web_sources()
-    assert len(sources) == 1 and sources[0]["n"] == 1
-    assert len(sources[0]["extrait"]) == strategic_report.WEB_EXTRACT_MAX_CHARS
+    refs = len(strategic_report.REFERENCES)  # références de finances publiques numérotées en premier
+    assert len(sources) == refs + 1 and sources[refs]["n"] == refs + 1
+    assert len(sources[refs]["extrait"]) == strategic_report.WEB_EXTRACT_MAX_CHARS
     assert set(calls) == {strategic_report.WEB_NEWS_DAYS}
 
 
@@ -110,7 +111,7 @@ def test_fetch_web_sources_skips_failing_queries(monkeypatch):
         raise web_search.WebSearchUnavailableError("down")
 
     monkeypatch.setattr(web_search, "search", failing)
-    assert strategic_report.fetch_web_sources() == []
+    assert len(strategic_report.fetch_web_sources()) == len(strategic_report.REFERENCES)
 
 
 def test_write_narrative_falls_back_when_llm_is_down(monkeypatch):
