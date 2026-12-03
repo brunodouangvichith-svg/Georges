@@ -268,3 +268,18 @@ def test_social_posts_never_reach_the_sources(monkeypatch):
     monkeypatch.setattr(web_search, "search", lambda *a, **k: results)
     sources = energy_analysis._sources()
     assert [s["url"] for s in sources] == ["https://www.reuters.com/a"] and sources[0]["n"] == 1
+
+
+def test_filter_call_allows_the_deepseek_fallback(monkeypatch):
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    kwargs = []
+
+    def fake(s, u, **k):
+        if "tableau JSON" in s:
+            kwargs.append(k)
+            return "[1]"
+        return "ok"
+
+    monkeypatch.setattr(mistral_client, "complete", fake)
+    energy_analysis.generate([])
+    assert kwargs and kwargs[0].get("allow_fallback", True) is True  # un 429 Mistral ne doit pas désactiver le filtre
