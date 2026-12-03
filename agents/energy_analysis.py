@@ -19,9 +19,10 @@ logger = logging.getLogger(__name__)
 PROMPT_NAME = "energy_analysis_system.txt"
 FILTER_PROMPT_NAME = "energy_sources_filter_system.txt"
 FILTER_RETRY_SECONDS = 300  # après un échec du filtre : pas de nouvel essai avant 5 min (évite de doubler la latence en panne Mistral)
-CACHE_SECONDS = 6 * 3600  # protège le quota Tavily/Mistral : 4 recherches par génération
+CACHE_SECONDS = 6 * 3600  # protège le quota Tavily/Mistral : 5 recherches par génération
 QUERIES = (
-    ("Météo", "natural gas prices weather forecast heating demand cold winter Europe US storage"),
+    ("Météo (gaz)", "natural gas prices weather forecast heating demand cold winter Europe US storage"),
+    ("Météo (pétrole)", "hurricane tropical storm Gulf of Mexico oil production refineries crude prices weather"),
     ("Moyen-Orient", "Middle East conflict Iran Saudi Arabia Strait of Hormuz oil supply"),
     ("Eurasie / Russie / Europe", "Russia Ukraine sanctions gas pipeline Europe energy supply"),
     ("Chine / États-Unis", "China oil demand imports US shale production OPEC+ crude prices"),
