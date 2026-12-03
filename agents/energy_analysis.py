@@ -52,11 +52,11 @@ def _filter_relevant(sources: list[dict]) -> list[dict] | None:
     try:
         raw = mistral_client.complete(
             mistral_client.load_system_prompt(FILTER_PROMPT_NAME),
-            json.dumps(brief, ensure_ascii=False),
+            f"<sources>\n{json.dumps(brief, ensure_ascii=False)}\n</sources>",
             temperature=0,
             allow_fallback=False,
         )
-        keep = {int(n) for n in json.loads(re.search(r"\[.*?\]", raw, re.S).group())}
+        keep = {int(n) for n in json.loads(re.search(r"\[[\d,\s]*\]", raw).group())}
     except (mistral_client.MistralUnavailableError, AttributeError, ValueError, TypeError):
         logger.warning("Contrôle de pertinence des sources énergie indisponible : sources brutes, sans cache")
         return None

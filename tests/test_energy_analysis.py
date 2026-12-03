@@ -117,3 +117,10 @@ def test_empty_filter_result_is_cached(monkeypatch):
     out = energy_analysis.generate([{"p": 1}])
     energy_analysis.generate([{"p": 2}])
     assert out["sources"] == [] and len(searches) == len(energy_analysis.QUERIES)
+
+
+def test_filter_reply_with_preamble_brackets_is_parsed(monkeypatch):
+    results = [{"titre": f"t{i}", "extrait": "e", "url": f"u{i}"} for i in range(3)]
+    monkeypatch.setattr(web_search, "search", lambda *a, **k: results)
+    monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "Les [n] retenus : [2]" if "tableau JSON" in s else "ok")
+    assert [s["url"] for s in energy_analysis.generate([])["sources"]] == ["u1"]
