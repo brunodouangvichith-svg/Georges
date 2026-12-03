@@ -41,4 +41,5 @@ def energy_analysis_endpoint(db: Session = Depends(get_db)):
         {"matiere": p.commodity_code, "prix": float(p.price), "devise": p.currency, "variation_24h_pct": p.change_24h_pct}
         for p in _latest(db)
     ]
+    db.close()  # libère la connexion avant les appels web/LLM (pool 2 + 2, voir CLAUDE.md)
     return energy_analysis.generate(prices)
