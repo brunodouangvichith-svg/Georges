@@ -59,3 +59,19 @@ describe("Cac40Panel 3D toggle", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 });
+
+describe("Cac40Panel display modes", () => {
+  it("shows the decision summary, confidence legend and a sector dot", () => {
+    render(<Cac40Panel query={query} />);
+    const summary = screen.getByRole("group", { name: /Synthèse/ });
+    expect(within(summary).getByText(/Achat/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Légende de la confiance")).toHaveTextContent("≥ 75 %");
+  });
+
+  it("switches to the sector heatmap", () => {
+    render(<Cac40Panel query={query} />);
+    fireEvent.click(screen.getByRole("button", { name: "Carte" }));
+    expect(screen.getByRole("region", { name: "S" })).toHaveTextContent("Alpha");
+    expect(screen.getByText(/Tuiles de taille égale/)).toBeInTheDocument();
+  });
+});

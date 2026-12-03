@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import Cac40Bars3D from "./Cac40Bars3D";
+import Cac40Heatmap from "./Cac40Heatmap";
+import Cac40Summary from "./Cac40Summary";
+import { CONFIDENCE_LEGEND, mainSector, sectorColor } from "./cac40Display";
 import { LevelsGauge, Sparkline } from "./TradeMiniCharts";
 import { decisionTagClass, scoreColor } from "../data";
 import { dateFr, eur, nf, signed } from "../lib/format";
@@ -13,7 +16,16 @@ const changeColor = (value) => (value == null || value === 0 ? "var(--text-dim)"
 
 const COLUMNS = [
   { key: "name", label: "Valeur", render: (r) => <span title={r.symbol}>{r.name}</span> },
-  { key: "sector", label: "Secteur" },
+  {
+    key: "sector",
+    label: "Secteur",
+    render: (r) => (
+      <span className="inline-flex items-center gap-1.5" title={r.sector}>
+        <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 8, height: 8, background: sectorColor(r.sector) }} />
+        {mainSector(r.sector)}
+      </span>
+    ),
+  },
   { key: "close", label: "Clôture", align: "right", render: (r) => eur(r.close) },
   { key: "spark", label: "20 séances", sortable: false, render: (r) => <Sparkline values={r.spark} /> },
   { key: "week_change_pct", label: "5 séances", align: "right", render: (r) => <span style={{ color: changeColor(r.week_change_pct) }}>{signed(r.week_change_pct)}</span> },
@@ -101,6 +113,7 @@ export default function Cac40Panel({ query }) {
             Données du rapport du {dateFr(report.created_at)}. Décision = dernière décision de George sur la valeur à cette date (figure détectée et
             confiance). Ce ne sont pas des recommandations personnalisées.
           </Message>
+          {rows.length > 0 && <Cac40Summary groups={groups} rows={visible} />}
           {rows.length > 0 && (
             <div className="flex flex-wrap items-center gap-3 text-[12px]" style={{ color: "var(--text-dim)" }}>
               <label className="flex items-center gap-1.5">
@@ -127,9 +140,21 @@ export default function Cac40Panel({ query }) {
               <span role="status">
                 {visible.length} / {rows.length} valeurs
               </span>
+              <span className="flex items-center gap-2" aria-label="Légende de la confiance">
+                Confiance :
+                {CONFIDENCE_LEGEND.map((l) => (
+                  <span key={l.label} className="flex items-center gap-1">
+                    <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 8, height: 8, background: l.color }} />
+                    {l.label}
+                  </span>
+                ))}
+              </span>
               <div className="ml-auto flex gap-1.5" role="group" aria-label="Affichage">
                 <button type="button" className="gd-btn" aria-pressed={mode === "table"} onClick={() => setMode("table")}>
                   Tableau
+                </button>
+                <button type="button" className="gd-btn" aria-pressed={mode === "map"} onClick={() => setMode("map")}>
+                  Carte
                 </button>
                 <button type="button" className="gd-btn" aria-pressed={mode === "3d"} onClick={() => setMode("3d")}>
                   3D
@@ -139,6 +164,8 @@ export default function Cac40Panel({ query }) {
           )}
           {rows.length === 0 ? (
             <Message>Aucune valeur du CAC 40 en base.</Message>
+          ) : mode === "map" ? (
+            <Cac40Heatmap rows={visible} />
           ) : mode === "3d" ? (
             <Cac40Bars3D rows={visible} />
           ) : (
@@ -152,8 +179,8 @@ export default function Cac40Panel({ query }) {
                         key={c.key}
                         scope="col"
                         aria-sort={c.sortable === false ? undefined : sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                        className={`py-1.5 px-2 font-medium border-b ${c.align === "right" ? "text-right" : "text-left"}`}
-                        style={{ borderColor: "var(--hairline)", color: "var(--text-dim)" }}
+                        className={`py-1.5 px-2 font-medium border-b ${c.align === "right" ? "text-right" : "text-left"} ${c.key === "name" ? "sticky left-0 z-10" : ""}`}
+                        style={{ borderColor: "var(--hairline)", color: "var(--text-dim)", ...(c.key === "name" ? { background: "var(--panel)" } : {}) }}
                       >
                         {c.sortable === false ? (
                           c.label
@@ -196,7 +223,11 @@ export default function Cac40Panel({ query }) {
                       g.rows.map((row) => (
                         <tr key={row.symbol}>
                           {COLUMNS.map((c) => (
-                            <td key={c.key} className={`py-1.5 px-2 border-b ${c.align === "right" ? "text-right mono" : ""}`} style={{ borderColor: "var(--hairline)" }}>
+                            <td
+                              key={c.key}
+                              className={`py-1 px-2 border-b ${c.align === "right" ? "text-right mono" : ""} ${c.key === "name" ? "sticky left-0 z-10 font-medium" : ""}`}
+                              style={{ borderColor: "var(--hairline)", ...(c.key === "name" ? { background: "var(--panel)" } : {}) }}
+                            >
                               {c.render ? c.render(row) : row[c.key] ?? "—"}
                             </td>
                           ))}
