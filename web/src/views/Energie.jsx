@@ -64,7 +64,7 @@ export default function Energie() {
 
   return (
     <div className="h-full overflow-y-auto gd-scrollbar">
-      <div className="mx-auto flex flex-col gap-4 px-5 py-4" style={{ maxWidth: 720 }}>
+      <div className="flex flex-col gap-4 px-5 py-4">
         <h1 className="display m-0 text-[18px] font-semibold">Marché d'énergie</h1>
         <section aria-label="Cours de l'énergie">
           {isLoading ? (
