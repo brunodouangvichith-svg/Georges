@@ -26,7 +26,7 @@ QUERIES = (
 RESULTS_PER_QUERY = 3
 NEWS_DAYS = 7
 
-_cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sources": None}
+_cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sources": None, "filtered": False}
 
 
 def _sources() -> list[dict]:
@@ -52,12 +52,13 @@ def _filter_relevant(sources: list[dict]) -> list[dict] | None:
     try:
         raw = mistral_client.complete(
             mistral_client.load_system_prompt(FILTER_PROMPT_NAME),
-            f"<sources>\n{json.dumps(brief, ensure_ascii=False)}\n</sources>",
+            # \u003c échappé : une source ne peut pas refermer la balise <sources>
+            f"<sources>\n{json.dumps(brief, ensure_ascii=False).replace('<', chr(92) + 'u003c')}\n</sources>",
             temperature=0,
             allow_fallback=False,
         )
-        keep = {int(n) for n in json.loads(re.search(r"\[[\d,\s]*\]", raw).group())}
-    except (mistral_client.MistralUnavailableError, AttributeError, ValueError, TypeError):
+        keep = {int(n) for n in json.loads(re.findall(r"\[[\d,\s]*\]", raw)[-1])}  # dernier tableau = la réponse
+    except (mistral_client.MistralUnavailableError, IndexError, ValueError, TypeError):
         logger.warning("Contrôle de pertinence des sources énergie indisponible : sources brutes, sans cache")
         return None
     kept = [s | {"n": i} for i, s in enumerate((s for s in sources if s["n"] in keep), 1)]
@@ -67,18 +68,19 @@ def _filter_relevant(sources: list[dict]) -> list[dict] | None:
 
 def _cached_sources() -> list[dict]:
     """Sources gardées séparément : un échec Mistral ne refait pas les 4 recherches Tavily.
-    Pas de cache si Tavily ne renvoie rien (panne, quota) ni si le filtre a échoué ;
-    un filtre qui ne garde rien est mis en cache (sinon chaque clic refait 4 recherches)."""
-    if _cache["sources"] is not None and time.time() - _cache["sources_at"] < CACHE_SECONDS:
+    Pas de cache si Tavily ne renvoie rien (panne, quota). Si le filtre échoue, les sources
+    brutes sont gardées (`filtered=False`) et seul le filtre est retenté à la requête suivante.
+    Un filtre qui ne garde rien est mis en cache (sinon chaque clic refait 4 recherches)."""
+    fresh = _cache["sources"] is not None and time.time() - _cache["sources_at"] < CACHE_SECONDS
+    if fresh and _cache["filtered"]:
         return _cache["sources"]
-    raw = _sources()
+    raw = _cache["sources"] if fresh else _sources()
     if not raw:
         return raw
     sources = _filter_relevant(raw)
-    if sources is None:
-        return raw
-    _cache.update(sources=sources, sources_at=time.time())
-    return sources
+    _cache.update(sources=raw if sources is None else sources, filtered=sources is not None,
+                  sources_at=_cache["sources_at"] if fresh else time.time())
+    return _cache["sources"]
 
 
 def generate(prices: list[dict]) -> dict:
