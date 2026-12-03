@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Energie from "./Energie";
 
-vi.mock("../api/queries", () => ({ useEnergyPrices: vi.fn() }));
+vi.mock("../api/queries", () => ({ useEnergyPrices: vi.fn(), useEnergyAnalysis: () => ({ mutate: vi.fn() }) }));
 
 import { useEnergyPrices } from "../api/queries";
 
