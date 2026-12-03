@@ -70,7 +70,7 @@ def _filter_relevant(sources: list[dict]) -> list[dict] | None:
 def _cached_sources() -> list[dict]:
     """Sources gardées séparément : un échec Mistral ne refait pas les 4 recherches Tavily.
     Pas de cache si Tavily ne renvoie rien (panne, quota). Si le filtre échoue, les sources
-    brutes sont gardées (`filtered=False`) et seul le filtre est retenté à la requête suivante.
+    brutes sont gardées (`filtered=False`) et seul le filtre est retenté, après FILTER_RETRY_SECONDS.
     Un filtre qui ne garde rien est mis en cache (sinon chaque clic refait 4 recherches)."""
     fresh = _cache["sources"] is not None and time.time() - _cache["sources_at"] < CACHE_SECONDS
     if fresh and (_cache["filtered"] or time.time() - _cache["filter_try_at"] < FILTER_RETRY_SECONDS):
