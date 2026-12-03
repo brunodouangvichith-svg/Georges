@@ -283,3 +283,9 @@ def test_filter_call_allows_the_deepseek_fallback(monkeypatch):
     monkeypatch.setattr(mistral_client, "complete", fake)
     energy_analysis.generate([])
     assert kwargs and kwargs[0].get("allow_fallback", True) is True  # un 429 Mistral ne doit pas désactiver le filtre
+
+
+def test_analysis_prompt_asks_for_section_headings():
+    prompt = mistral_client.load_system_prompt(energy_analysis.PROMPT_NAME)
+    for title in ("Lecture des cours", "Météo", "Géopolitique", "Biais à court terme"):
+        assert f"## {title}" in prompt  # titres sur leur propre ligne, pas du gras collé au texte
