@@ -33,8 +33,17 @@ NEWS_DAYS = 7
 SOCIAL_HOSTS = ("facebook.com", "fb.com", "x.com", "twitter.com", "instagram.com", "tiktok.com", "threads.net", "linkedin.com", "reddit.com")
 
 
+def _host(url: str) -> str | None:
+    """Nom d'hôte d'une URL http(s) bien formée, sinon `None` (URL mal formée, `javascript:`, `data:`…)."""
+    try:
+        parsed = urlparse(url)
+        return (parsed.hostname or "").lower() if parsed.scheme in ("http", "https") and parsed.hostname else None
+    except ValueError:
+        return None
+
+
 def _is_social(url: str) -> bool:
-    host = (urlparse(url).hostname or "").lower()
+    host = _host(url) or ""
     return any(host == h or host.endswith("." + h) for h in SOCIAL_HOSTS)
 
 _cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sources": None, "filtered": False, "filter_try_at": 0.0}
@@ -55,7 +64,7 @@ def _sources() -> list[dict]:
             logger.warning("Recherche énergie « %s » indisponible : %s", theme, exc)
             continue
         for r in results:
-            if r["url"] and r["url"] not in seen and not _is_social(r["url"]):
+            if r["url"] and r["url"] not in seen and _host(r["url"]) and not _is_social(r["url"]):
                 seen.add(r["url"])
                 out.append({"n": len(out) + 1, "theme": theme, "titre": r["titre"], "url": r["url"], "extrait": r["extrait"][:500]})
     return out
@@ -95,12 +104,12 @@ def _filter_relevant(sources: list[dict]) -> list[dict] | None:
 
 
 def _cached_sources() -> tuple[list[dict], bool]:
-    """Sources gardées séparément : un échec Mistral ne refait pas les 4 recherches Tavily.
+    """Sources gardées séparément : un échec Mistral ne refait pas les recherches Tavily.
     Pas de cache si Tavily ne renvoie rien (panne, quota). Si le filtre échoue, les sources
     brutes sont gardées (`filtered=False`) et seul le filtre est retenté, après FILTER_RETRY_SECONDS.
-    Un filtre qui ne garde rien est mis en cache (sinon chaque clic refait 4 recherches).
+    Un filtre qui ne garde rien n'est mis en cache que FILTER_RETRY_SECONDS (sinon chaque clic refait les recherches, mais une erreur du modèle ne cache pas 6 h sans source).
     Renvoie `(sources, filtrées)`. `_refresh_lock` sérialise les rafraîchissements : le second
-    attend puis lit le cache au lieu de relancer 4 recherches Tavily. `_lock` reste libre pendant
+    attend puis lit le cache au lieu de relancer les recherches Tavily. `_lock` reste libre pendant
     les appels réseau, donc une requête servie par le cache n'attend jamais un rafraîchissement."""
     with _refresh_lock:
         with _lock:
@@ -115,9 +124,11 @@ def _cached_sources() -> tuple[list[dict], bool]:
             return raw, False
         kept = _filter_relevant(raw)
         result = raw if kept is None else kept
+        stamp = sources_at if fresh else time.time()
+        if kept == []:  # verdict « rien de pertinent » : peut être une erreur du modèle, on ne le garde que FILTER_RETRY_SECONDS
+            stamp = time.time() - CACHE_SECONDS + FILTER_RETRY_SECONDS
         with _lock:
-            _cache.update(sources=result, filtered=kept is not None,
-                          sources_at=sources_at if fresh else time.time(), filter_try_at=time.time())
+            _cache.update(sources=result, filtered=kept is not None, sources_at=stamp, filter_try_at=time.time())
         return result, kept is not None
 
 

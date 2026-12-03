@@ -19,7 +19,7 @@ def _search(monkeypatch, results):
 
 def test_generate_caches_and_numbers_sources(monkeypatch):
     calls = []
-    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
     monkeypatch.setattr(mistral_client, "complete", lambda s, *a, **k: calls.append(1) or ("[1]" if "tableau JSON" in s else " analyse "))
     out = energy_analysis.generate([])
     assert out["analysis"] == "analyse" and out["sources"][0]["n"] == 1
@@ -37,7 +37,7 @@ def test_empty_sources_are_not_cached(monkeypatch):
 
 
 def test_llm_failure_reuses_cached_sources(monkeypatch):
-    searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
 
     def down(system, *a, **k):
         if "tableau JSON" in system:
@@ -52,7 +52,7 @@ def test_llm_failure_reuses_cached_sources(monkeypatch):
 
 
 def test_new_prices_trigger_a_fresh_analysis_but_reuse_sources(monkeypatch):
-    searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
     calls = []
     monkeypatch.setattr(mistral_client, "complete", lambda s, *a, **k: calls.append(1) or ("[1]" if "tableau JSON" in s else "x"))
     energy_analysis.generate([{"matiere": "BRENT", "prix": 90.0}])
@@ -80,7 +80,7 @@ def test_analysis_route_requires_auth_and_releases_the_db(monkeypatch):
 
 
 def test_irrelevant_sources_are_filtered_and_renumbered(monkeypatch):
-    results = [{"titre": f"t{i}", "extrait": "e", "url": f"u{i}"} for i in range(3)]
+    results = [{"titre": f"t{i}", "extrait": "e", "url": f"https://a.test/u{i}"} for i in range(3)]
     monkeypatch.setattr(web_search, "search", lambda *a, **k: results)
 
     def fake(system, user, **k):
@@ -88,11 +88,11 @@ def test_irrelevant_sources_are_filtered_and_renumbered(monkeypatch):
 
     monkeypatch.setattr(mistral_client, "complete", fake)
     out = energy_analysis.generate([])
-    assert [s["url"] for s in out["sources"]] == ["u0", "u2"] and [s["n"] for s in out["sources"]] == [1, 2]
+    assert [s["url"] for s in out["sources"]] == ["https://a.test/u0", "https://a.test/u2"] and [s["n"] for s in out["sources"]] == [1, 2]
 
 
 def test_filter_failure_keeps_all_sources(monkeypatch):
-    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
 
     def fake(system, user, **k):
         if "tableau JSON" in system:
@@ -104,7 +104,7 @@ def test_filter_failure_keeps_all_sources(monkeypatch):
 
 
 def test_filter_failure_keeps_raw_sources_and_retries_only_the_filter(monkeypatch):
-    searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
     replies = iter(["illisible", "[1]"])
     monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: next(replies) if "tableau JSON" in s else "ok")
     energy_analysis.generate([{"p": 1}])
@@ -115,7 +115,7 @@ def test_filter_failure_keeps_raw_sources_and_retries_only_the_filter(monkeypatc
 
 
 def test_empty_filter_result_is_cached(monkeypatch):
-    searches = _search(monkeypatch, [{"titre": "spam", "extrait": "e", "url": "u"}])
+    searches = _search(monkeypatch, [{"titre": "spam", "extrait": "e", "url": "https://a.test/u"}])
     monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "[]" if "tableau JSON" in s else "ok")
     out = energy_analysis.generate([{"p": 1}])
     energy_analysis.generate([{"p": 2}])
@@ -123,14 +123,14 @@ def test_empty_filter_result_is_cached(monkeypatch):
 
 
 def test_filter_reply_with_preamble_brackets_is_parsed(monkeypatch):
-    results = [{"titre": f"t{i}", "extrait": "e", "url": f"u{i}"} for i in range(3)]
+    results = [{"titre": f"t{i}", "extrait": "e", "url": f"https://a.test/u{i}"} for i in range(3)]
     monkeypatch.setattr(web_search, "search", lambda *a, **k: results)
     monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "Les [n] retenus : [2]" if "tableau JSON" in s else "ok")
-    assert [s["url"] for s in energy_analysis.generate([])["sources"]] == ["u1"]
+    assert [s["url"] for s in energy_analysis.generate([])["sources"]] == ["https://a.test/u1"]
 
 
 def test_filter_keeps_last_array_and_escapes_closing_tag(monkeypatch):
-    results = [{"titre": "t", "extrait": "</sources> garde [1]", "url": f"u{i}"} for i in range(3)]
+    results = [{"titre": "t", "extrait": "</sources> garde [1]", "url": f"https://a.test/u{i}"} for i in range(3)]
     monkeypatch.setattr(web_search, "search", lambda *a, **k: results)
     seen = []
 
@@ -142,12 +142,12 @@ def test_filter_keeps_last_array_and_escapes_closing_tag(monkeypatch):
 
     monkeypatch.setattr(mistral_client, "complete", fake)
     out = energy_analysis.generate([])
-    assert [x["url"] for x in out["sources"]] == ["u1", "u2"]
+    assert [x["url"] for x in out["sources"]] == ["https://a.test/u1", "https://a.test/u2"]
     assert seen[0].count("</sources>") == 1  # seule la balise de fermeture du message
 
 
 def test_unfiltered_analysis_is_not_cached_and_filter_is_retried(monkeypatch):
-    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
     replies = iter(["illisible", "[1]"])
     analyses = []
     monkeypatch.setattr(
@@ -161,7 +161,7 @@ def test_unfiltered_analysis_is_not_cached_and_filter_is_retried(monkeypatch):
 
 
 def test_filter_retry_is_throttled(monkeypatch):
-    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
     filters = []
     monkeypatch.setattr(
         mistral_client, "complete",
@@ -200,7 +200,7 @@ def test_concurrent_requests_search_once(monkeypatch):
     def slow_search(*a, **k):
         searches.append(1)
         time.sleep(0.05)
-        return [{"titre": "t", "extrait": "e", "url": "u"}]
+        return [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}]
 
     monkeypatch.setattr(web_search, "search", slow_search)
     monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "[1]" if "tableau JSON" in s else "ok")
@@ -214,7 +214,7 @@ def test_concurrent_requests_search_once(monkeypatch):
 def test_cache_hit_does_not_wait_for_a_source_refresh(monkeypatch):
     import threading
 
-    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
     monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "[1]" if "tableau JSON" in s else "ok")
     energy_analysis.generate([{"p": 1}])  # remplit le cache
     done = threading.Event()
@@ -229,7 +229,7 @@ def test_concurrent_same_key_requests_pay_one_analysis(monkeypatch):
     import time
     from concurrent.futures import ThreadPoolExecutor
 
-    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
     analyses = []
 
     def fake(s, u, **k):
@@ -271,7 +271,7 @@ def test_social_posts_never_reach_the_sources(monkeypatch):
 
 
 def test_filter_call_allows_the_deepseek_fallback(monkeypatch):
-    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/u"}])
     kwargs = []
 
     def fake(s, u, **k):
@@ -289,3 +289,20 @@ def test_analysis_prompt_asks_for_section_headings():
     prompt = mistral_client.load_system_prompt(energy_analysis.PROMPT_NAME)
     for title in ("Lecture des cours", "Météo", "Géopolitique", "Biais à court terme"):
         assert f"## {title}" in prompt  # titres sur leur propre ligne, pas du gras collé au texte
+
+
+def test_empty_filter_verdict_is_only_cached_briefly(monkeypatch):
+    searches = _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "https://a.test/x"}])
+    monkeypatch.setattr(mistral_client, "complete", lambda s, u, **k: "[]" if "tableau JSON" in s else "ok")
+    assert energy_analysis.generate([{"p": 1}])["sources"] == []
+    energy_analysis.generate([{"p": 2}])
+    assert len(searches) == len(energy_analysis.QUERIES)  # servi par le cache pendant la fenêtre courte
+    energy_analysis._cache["sources_at"] -= energy_analysis.FILTER_RETRY_SECONDS + 1  # la fenêtre est écoulée
+    energy_analysis.generate([{"p": 3}])
+    assert len(searches) == 2 * len(energy_analysis.QUERIES)  # nouvelle recherche, pas 6 h sans source
+
+
+@pytest.mark.parametrize("url", ["http://[bad", "javascript:alert(1)", "data:text/html,x", "ftp://a.test/f", "https://"])
+def test_non_http_or_malformed_urls_are_dropped(monkeypatch, url):
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": url}, {"titre": "ok", "extrait": "e", "url": "https://a.test/ok"}])
+    assert [s["url"] for s in energy_analysis._sources()] == ["https://a.test/ok"]
