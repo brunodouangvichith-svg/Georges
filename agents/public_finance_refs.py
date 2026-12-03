@@ -2,8 +2,14 @@
 injectées comme sources numérotées dans le rapport stratégique, avec leur
 niveau de fiabilité : le LLM doit distinguer l'officiel du non officiel.
 
-shortcut: valeurs saisies à la main (décembre 2026), à rafraîchir quand l'Insee
-ou la loi de finances publie de nouveaux chiffres ; pas de collecte automatique."""
+shortcut: valeurs saisies à la main (`SAISI_LE`), à rafraîchir quand l'Insee
+ou la loi de finances publie de nouveaux chiffres ; pas de collecte automatique.
+Au-delà de `MAX_AGE_DAYS`, `current_references` les signale comme peut-être périmées."""
+
+import datetime
+
+SAISI_LE = datetime.date(2026, 12, 3)
+MAX_AGE_DAYS = 180
 
 OFFICIELLE = "source officielle"
 NON_OFFICIELLE = "source non officielle, à vérifier"
@@ -80,3 +86,12 @@ REFERENCES = [
         ),
     },
 ]
+
+
+def current_references(today: datetime.date | None = None) -> list[dict]:
+    """Copie des références ; si la saisie est trop ancienne, chaque `fiabilite`
+    le dit (le LLM doit alors le signaler au lecteur)."""
+    today = today or datetime.date.today()
+    stale = (today - SAISI_LE).days > MAX_AGE_DAYS
+    note = f" · saisi le {SAISI_LE.isoformat()}, peut-être périmé" if stale else ""
+    return [{**ref, "fiabilite": ref["fiabilite"] + note} for ref in REFERENCES]

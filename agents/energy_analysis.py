@@ -24,7 +24,7 @@ QUERIES = (
 RESULTS_PER_QUERY = 3
 NEWS_DAYS = 7
 
-_cache: dict = {"at": 0.0, "value": None, "sources_at": 0.0, "sources": None}
+_cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sources": None}
 
 
 def _sources() -> list[dict]:
@@ -56,7 +56,9 @@ def _cached_sources() -> list[dict]:
 def generate(prices: list[dict]) -> dict:
     """`{"analysis": markdown, "sources": [...], "generated_at": epoch}`.
     Lève `MistralUnavailableError` (503 via le handler dédié de `api/main.py`)."""
-    if _cache["value"] and time.time() - _cache["at"] < CACHE_SECONDS:
+    # Clé = les cours : après l'import quotidien, l'analyse est refaite (les sources restent en cache).
+    key = json.dumps(prices, sort_keys=True, default=str)
+    if _cache["value"] and _cache["key"] == key and time.time() - _cache["at"] < CACHE_SECONDS:
         return _cache["value"]
     sources = _cached_sources()
     text = mistral_client.complete(
@@ -67,5 +69,5 @@ def generate(prices: list[dict]) -> dict:
     )
     value = {"analysis": text.strip(), "sources": [{"n": s["n"], "titre": s["titre"], "url": s["url"]} for s in sources], "generated_at": int(time.time())}
     if sources:  # pas de cache pour une analyse sans aucune source web
-        _cache.update(at=time.time(), value=value)
+        _cache.update(at=time.time(), value=value, key=key)
     return value

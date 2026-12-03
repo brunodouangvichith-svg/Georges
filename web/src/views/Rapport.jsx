@@ -35,7 +35,9 @@ function Panel({ title, children, right, className = "" }) {
   );
 }
 
-// Montant en milliards d'euros (Eurostat) ; "—" si la série en euros manque.
+// Montant en milliards d'euros (Eurostat) ; `null` si la série en euros manque (l'appelant retombe sur le %).
+// Période du montant, affichée seulement si elle diffère de celle du pourcentage.
+const bnPeriod = (x) => (x?.eur_as_of && x.eur_as_of !== x.as_of ? ` (montant ${x.eur_as_of})` : "");
 const bn = (x) => (x?.eur_bn != null ? `${Math.round(x.eur_bn).toLocaleString("fr-FR")} Md€` : null);
 
 function Kpi({ label, value, sub, color }) {
@@ -232,17 +234,17 @@ export default function Rapport() {
               <Kpi
                 label="Dette de l'État"
                 value={debt ? (bn(debt) ?? `${nf(debt.value)} % du PIB`) : "—"}
-                sub={debt ? `${bn(debt) ? `${nf(debt.value)} % du PIB · ` : ""}Administrations publiques · ${debt.as_of}` : "Indisponible"}
+                sub={debt ? `${bn(debt) ? `${nf(debt.value)} % du PIB · ` : ""}Administrations publiques · ${debt.as_of}${bnPeriod(debt)}` : "Indisponible"}
               />
               <Kpi
                 label="Prélèvements obligatoires"
                 value={taxBurden ? (bn(taxBurden) ?? `${nf(taxBurden.value)} % du PIB`) : "—"}
-                sub={taxBurden ? `${bn(taxBurden) ? `${nf(taxBurden.value)} % du PIB · ` : ""}Impôts et cotisations sociales · ${taxBurden.as_of}` : "Indisponible"}
+                sub={taxBurden ? `${bn(taxBurden) ? `${nf(taxBurden.value)} % du PIB · ` : ""}Impôts et cotisations sociales · ${taxBurden.as_of}${bnPeriod(taxBurden)}` : "Indisponible"}
               />
               <Kpi
                 label="Dépenses publiques"
                 value={spending ? (bn(spending) ?? `${nf(spending.value)} % du PIB`) : "—"}
-                sub={spending ? `${bn(spending) ? `${nf(spending.value)} % du PIB · ` : ""}Administrations publiques · ${spending.as_of}` : "Indisponible"}
+                sub={spending ? `${bn(spending) ? `${nf(spending.value)} % du PIB · ` : ""}Administrations publiques · ${spending.as_of}${bnPeriod(spending)}` : "Indisponible"}
               />
             </div>
 

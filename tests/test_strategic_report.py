@@ -6,6 +6,7 @@ import datetime
 import pytest
 
 from agents import mistral_client, strategic_report, web_search
+from agents.public_finance_refs import REFERENCES
 
 
 def _context():
@@ -110,7 +111,7 @@ def test_fetch_web_sources_numbers_and_dedupes(monkeypatch):
 
     monkeypatch.setattr(web_search, "search", fake_search)
     sources = strategic_report.fetch_web_sources()
-    refs = len(strategic_report.REFERENCES)  # références de finances publiques numérotées en premier
+    refs = len(REFERENCES)  # références de finances publiques numérotées en premier
     assert len(sources) == refs + 1 and sources[refs]["n"] == refs + 1
     assert len(sources[refs]["extrait"]) == strategic_report.WEB_EXTRACT_MAX_CHARS
     assert set(calls) == {strategic_report.WEB_NEWS_DAYS}
@@ -121,7 +122,7 @@ def test_fetch_web_sources_skips_failing_queries(monkeypatch):
         raise web_search.WebSearchUnavailableError("down")
 
     monkeypatch.setattr(web_search, "search", failing)
-    assert len(strategic_report.fetch_web_sources()) == len(strategic_report.REFERENCES)
+    assert len(strategic_report.fetch_web_sources()) == len(REFERENCES)
 
 
 def test_write_narrative_falls_back_when_llm_is_down(monkeypatch):
@@ -323,3 +324,18 @@ def test_refresh_bond_yields_never_blocks_the_report(monkeypatch):
 
     monkeypatch.setattr(bond_yields, "run", boom)
     strategic_report.refresh_bond_yields()  # ne lève pas
+
+
+def test_france_macro_adds_euro_amounts_with_their_own_period(monkeypatch):
+    from agents.collectors import eurostat
+
+    def fake(dataset, geo, params, label, source_name, unit):
+        euros = params.get("unit") == "MIO_EUR"
+        return types.SimpleNamespace(value=2_000_000.0 if euros else 100.0, observed_at="2026-Q1" if euros else "2026-Q2")
+
+    import types
+
+    monkeypatch.setattr(eurostat, "fetch_eurostat_series", fake)
+    macro = strategic_report.fetch_france_macro()
+    assert macro["debt"]["eur_bn"] == 2000.0 and macro["debt"]["eur_as_of"] == "2026-Q1" and macro["debt"]["as_of"] == "2026-Q2"
+    assert "eur_bn" not in macro["inflation"]

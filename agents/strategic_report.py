@@ -32,7 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from agents import mistral_client, web_search
-from agents.public_finance_refs import REFERENCES
+from agents.public_finance_refs import current_references
 from agents.collectors import eurostat
 from agents.web_search import WebSearchUnavailableError
 from engine.compute_bond_yields import build_dashboard_summary
@@ -292,8 +292,9 @@ def fetch_web_sources() -> list[dict]:
     """Extraits web numérotés `n` (1, 2, …), dédupliqués par URL. Une requête
     en échec est ignorée, jamais bloquante."""
     # Références de finances publiques fournies en amont, numérotées en premier.
-    sources: list[dict] = [{**ref, "n": i} for i, ref in enumerate(REFERENCES, start=1)]
-    seen: set[str] = {ref["url"] for ref in REFERENCES}
+    refs = current_references()
+    sources: list[dict] = [{**ref, "n": i} for i, ref in enumerate(refs, start=1)]
+    seen: set[str] = {ref["url"] for ref in refs}
     for theme, query in WEB_QUERIES:
         try:
             results = web_search.search(query, max_results=WEB_RESULTS_PER_QUERY, days=WEB_NEWS_DAYS)

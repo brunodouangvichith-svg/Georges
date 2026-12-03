@@ -41,19 +41,25 @@ function AnalysisBox() {
           Analyse indisponible pour le moment, réessaie dans quelques instants.
         </div>
       )}
+      <div aria-live="polite" className="flex flex-col gap-3">
+        {isPending && <span className="sr-only">Analyse en cours</span>}
       {data && (
         <>
           <MarkdownText markdown={data.analysis} sourceNumbers={sourceNumbers} />
           <ol className="m-0 pl-4 text-[11px]" style={{ color: "var(--text-dim)" }}>
             {data.sources.map((x) => (
               <li key={x.n} id={`source-${x.n}`}>
-                <a href={x.url} target="_blank" rel="noopener noreferrer">{x.titre}</a>
+                <a href={x.url} target="_blank" rel="noopener noreferrer">
+                  {x.titre}
+                  <span className="sr-only"> (nouvel onglet)</span>
+                </a>
               </li>
             ))}
           </ol>
-          <div className="text-[11px]" style={{ color: "var(--text-dim)" }}>Généré par IA à partir de sources web, pas un conseil d'investissement.</div>
+          <div className="text-[11px]" style={{ color: "var(--text-dim)" }}>Généré le {new Date(data.generated_at * 1000).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} par IA à partir de sources web, pas un conseil d'investissement.</div>
         </>
       )}
+      </div>
     </section>
   );
 }
