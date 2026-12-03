@@ -244,3 +244,27 @@ def test_concurrent_same_key_requests_pay_one_analysis(monkeypatch):
         for f in [pool.submit(energy_analysis.generate, [{"p": 1}]) for _ in range(4)]:
             f.result()
     assert len(analyses) == 1
+
+
+@pytest.mark.parametrize(
+    "url, social",
+    [
+        ("https://www.facebook.com/wfla/posts/1", True),
+        ("https://m.facebook.com/x", True),
+        ("https://x.com/user/status/1", True),
+        ("https://www.reuters.com/markets/oil", False),
+        ("https://notfacebook.com/oil", False),  # un domaine qui se termine seulement par le même texte
+    ],
+)
+def test_social_network_urls_are_detected(url, social):
+    assert energy_analysis._is_social(url) is social
+
+
+def test_social_posts_never_reach_the_sources(monkeypatch):
+    results = [
+        {"titre": "post", "extrait": "e", "url": "https://www.facebook.com/p/1"},
+        {"titre": "agence", "extrait": "e", "url": "https://www.reuters.com/a"},
+    ]
+    monkeypatch.setattr(web_search, "search", lambda *a, **k: results)
+    sources = energy_analysis._sources()
+    assert [s["url"] for s in sources] == ["https://www.reuters.com/a"] and sources[0]["n"] == 1

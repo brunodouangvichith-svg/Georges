@@ -9,6 +9,7 @@ import logging
 import re
 import threading
 import time
+from urllib.parse import urlparse
 
 from agents import mistral_client, web_search
 from agents.web_search import WebSearchUnavailableError
@@ -27,6 +28,13 @@ QUERIES = (
 )
 RESULTS_PER_QUERY = 3
 NEWS_DAYS = 7
+# Publications de réseaux sociaux : jamais une source pour un desk énergie, écartées avant le filtre LLM.
+SOCIAL_HOSTS = ("facebook.com", "fb.com", "x.com", "twitter.com", "instagram.com", "tiktok.com", "threads.net", "linkedin.com", "reddit.com")
+
+
+def _is_social(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == h or host.endswith("." + h) for h in SOCIAL_HOSTS)
 
 _cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sources": None, "filtered": False, "filter_try_at": 0.0}
 
@@ -46,7 +54,7 @@ def _sources() -> list[dict]:
             logger.warning("Recherche énergie « %s » indisponible : %s", theme, exc)
             continue
         for r in results:
-            if r["url"] and r["url"] not in seen:
+            if r["url"] and r["url"] not in seen and not _is_social(r["url"]):
                 seen.add(r["url"])
                 out.append({"n": len(out) + 1, "theme": theme, "titre": r["titre"], "url": r["url"], "extrait": r["extrait"][:500]})
     return out
