@@ -223,3 +223,24 @@ def test_cache_hit_does_not_wait_for_a_source_refresh(monkeypatch):
         t.start()
         assert done.wait(2)  # servi par le cache sans attendre le verrou de rafraîchissement
     t.join()
+
+
+def test_concurrent_same_key_requests_pay_one_analysis(monkeypatch):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    _search(monkeypatch, [{"titre": "t", "extrait": "e", "url": "u"}])
+    analyses = []
+
+    def fake(s, u, **k):
+        if "tableau JSON" in s:
+            return "[1]"
+        analyses.append(1)
+        time.sleep(0.05)
+        return "ok"
+
+    monkeypatch.setattr(mistral_client, "complete", fake)
+    with ThreadPoolExecutor(4) as pool:
+        for f in [pool.submit(energy_analysis.generate, [{"p": 1}]) for _ in range(4)]:
+            f.result()
+    assert len(analyses) == 1

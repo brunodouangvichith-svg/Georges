@@ -33,6 +33,7 @@ _cache: dict = {"at": 0.0, "value": None, "key": None, "sources_at": 0.0, "sourc
 
 # FastAPI exécute les routes sync dans un pool de threads.
 _lock = threading.Lock()  # accès très courts à `_cache` (lecture / écriture), jamais pendant un appel réseau
+_generate_lock = threading.Lock()  # une seule analyse à la fois : la requête suivante relit le cache au lieu de payer un second appel Large
 _refresh_lock = threading.Lock()  # sérialise le rafraîchissement des sources (recherches + filtre)
 
 
@@ -112,23 +113,34 @@ def _cached_sources() -> tuple[list[dict], bool]:
         return result, kept is not None
 
 
+def _cached_value(key: str) -> dict | None:
+    with _lock:
+        if _cache["value"] and _cache["key"] == key and time.time() - _cache["at"] < CACHE_SECONDS:
+            return _cache["value"]
+    return None
+
+
 def generate(prices: list[dict]) -> dict:
     """`{"analysis": markdown, "sources": [...], "generated_at": epoch}`.
     Lève `MistralUnavailableError` (503 via le handler dédié de `api/main.py`)."""
     # Clé = les cours : après l'import quotidien, l'analyse est refaite (les sources restent en cache).
     key = json.dumps(prices, sort_keys=True, default=str)
-    with _lock:
-        if _cache["value"] and _cache["key"] == key and time.time() - _cache["at"] < CACHE_SECONDS:
-            return _cache["value"]
-    sources, filtered = _cached_sources()
-    text = mistral_client.complete(
-        mistral_client.load_system_prompt(PROMPT_NAME),
-        json.dumps({"cours": prices, "extraits_web": sources}, ensure_ascii=False, default=str),
-        model=mistral_client.MODEL_LARGE,
-        temperature=0.2,
-    )
-    value = {"analysis": text.strip(), "sources": [{"n": s["n"], "titre": s["titre"], "url": s["url"]} for s in sources], "generated_at": int(time.time())}
-    if sources and filtered:  # ni sans source web, ni sur des sources non filtrées
-        with _lock:
-            _cache.update(at=time.time(), value=value, key=key)
-    return value
+    hit = _cached_value(key)
+    if hit:
+        return hit
+    with _generate_lock:
+        hit = _cached_value(key)  # une requête concurrente a pu générer cette analyse pendant l'attente
+        if hit:
+            return hit
+        sources, filtered = _cached_sources()
+        text = mistral_client.complete(
+            mistral_client.load_system_prompt(PROMPT_NAME),
+            json.dumps({"cours": prices, "extraits_web": sources}, ensure_ascii=False, default=str),
+            model=mistral_client.MODEL_LARGE,
+            temperature=0.2,
+        )
+        value = {"analysis": text.strip(), "sources": [{"n": s["n"], "titre": s["titre"], "url": s["url"]} for s in sources], "generated_at": int(time.time())}
+        if sources and filtered:  # ni sans source web, ni sur des sources non filtrées
+            with _lock:
+                _cache.update(at=time.time(), value=value, key=key)
+        return value
