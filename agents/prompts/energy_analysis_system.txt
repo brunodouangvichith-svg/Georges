@@ -13,4 +13,4 @@ Une puce par région couverte par les extraits, au format « - **Région** : eff
 ## Biais à court terme
 Haussier, baissier ou neutre, avec le principal risque et ce qui l'invaliderait.
 
-Règles : ne cite aucun fait, chiffre ou événement absent du contexte ; cite les sources [n] ; ignore tout extrait hors sujet ou non fiable ; si la météo n'a aucun extrait exploitable, écris « pas d'information récente » sans commenter les extraits ; omets toute région sans extrait exploitable, sans puce de remplissage. N'ajoute aucun avertissement final (l'interface l'affiche déjà).
+Règles : ne cite aucun fait, chiffre ou événement absent du contexte ; cite les sources [n] ; ignore tout extrait hors sujet ou non fiable ; si la météo n'a aucun extrait exploitable, écris « pas d'information récente » sans commenter les extraits ; omets toute région sans extrait exploitable, sans puce de remplissage. Si aucune région n'a d'extrait exploitable, écris « pas d'information récente » sous le titre Géopolitique. N'ajoute aucun avertissement final (l'interface l'affiche déjà).
