@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Energie from "./Energie";
 
-vi.mock("../api/queries", () => ({ useEnergyPrices: vi.fn(), useEnergyAnalysis: () => ({ mutate: vi.fn() }) }));
+vi.mock("../api/queries", () => ({ useEnergyPrices: vi.fn(), useEnergyAnalysis: vi.fn(() => ({ mutate: vi.fn() })) }));
 
-import { useEnergyPrices } from "../api/queries";
+import { useEnergyAnalysis, useEnergyPrices } from "../api/queries";
 
 const price = (commodity_code, value, change) => ({ commodity_code, price: value, currency: "USD", change_24h_pct: change, snapshot_date: "2026-11-30" });
 
@@ -26,5 +26,18 @@ describe("Energie", () => {
     useEnergyPrices.mockReturnValue({ data: [] });
     render(<Energie />);
     expect(screen.getByText(/aucune donnée/i)).toBeInTheDocument();
+  });
+});
+
+describe("Energie analysis sources", () => {
+  it("labels each source with its [n] so the citations can be matched", () => {
+    useEnergyAnalysis.mockReturnValue({
+      mutate: vi.fn(),
+      data: { analysis: "Hormuz [2].", sources: [{ n: 1, titre: "A", url: "https://a.test" }, { n: 2, titre: "B", url: "https://b.test" }], generated_at: 1 },
+    });
+    useEnergyPrices.mockReturnValue({ data: [] });
+    render(<Energie />);
+    expect(screen.getByText("[2]", { selector: "span.mono" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /B/ })).toHaveAttribute("href", "https://b.test");
   });
 });

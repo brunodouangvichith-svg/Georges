@@ -46,9 +46,10 @@ function AnalysisBox() {
       {data && (
         <>
           <MarkdownText markdown={data.analysis} sourceNumbers={sourceNumbers} />
-          <ol className="m-0 pl-4 text-[11px]" style={{ color: "var(--text-dim)" }}>
+          <ol className="m-0 p-0 list-none flex flex-col gap-1 text-[11px]" style={{ color: "var(--text-dim)" }}>
             {data.sources.map((x) => (
-              <li key={x.n} id={`source-${x.n}`}>
+              <li key={x.n} id={`source-${x.n}`} className="flex gap-2">
+                <span className="mono">[{x.n}]</span>
                 <a href={x.url} target="_blank" rel="noopener noreferrer">
                   {x.titre}
                   <span className="sr-only"> (nouvel onglet)</span>
