@@ -266,6 +266,14 @@ def fetch_france_macro() -> dict:
     for key, (dataset, params) in series.items():
         item = eurostat.fetch_eurostat_series(dataset, "FR", params, label=key, source_name="Eurostat", unit="%")
         out[key] = None if item is None else {"value": item.value, "as_of": item.observed_at, "source": "Eurostat"}
+        # Même série en millions d'euros (Eurostat, pas un calcul sur le PIB) -> milliards.
+        if key in ("debt", "tax_burden", "spending") and out[key] is not None:
+            amount = eurostat.fetch_eurostat_series(
+                dataset, "FR", {**params, "unit": "MIO_EUR"}, label=f"{key}_eur", source_name="Eurostat", unit="EUR"
+            )
+            if amount is not None:
+                out[key]["eur_bn"] = round(amount.value / 1000, 1)
+                out[key]["eur_as_of"] = amount.observed_at
     return out
 
 

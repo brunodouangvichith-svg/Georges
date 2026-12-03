@@ -35,6 +35,9 @@ function Panel({ title, children, right, className = "" }) {
   );
 }
 
+// Montant en milliards d'euros (Eurostat) ; "—" si la série en euros manque.
+const bn = (x) => (x?.eur_bn != null ? `${Math.round(x.eur_bn).toLocaleString("fr-FR")} Md€` : null);
+
 function Kpi({ label, value, sub, color }) {
   return (
     <div className="border rounded-[10px] p-3 flex flex-col gap-1 min-w-0" style={{ borderColor: "var(--hairline)", background: "var(--panel)" }}>
@@ -228,18 +231,18 @@ export default function Rapport() {
               />
               <Kpi
                 label="Dette de l'État"
-                value={debt ? `${nf(debt.value)} % du PIB` : "—"}
-                sub={debt ? `Administrations publiques · ${debt.as_of}` : "Indisponible"}
+                value={debt ? (bn(debt) ?? `${nf(debt.value)} % du PIB`) : "—"}
+                sub={debt ? `${bn(debt) ? `${nf(debt.value)} % du PIB · ` : ""}Administrations publiques · ${debt.as_of}` : "Indisponible"}
               />
               <Kpi
                 label="Prélèvements obligatoires"
-                value={taxBurden ? `${nf(taxBurden.value)} % du PIB` : "—"}
-                sub={taxBurden ? `Impôts et cotisations sociales · ${taxBurden.as_of}` : "Indisponible"}
+                value={taxBurden ? (bn(taxBurden) ?? `${nf(taxBurden.value)} % du PIB`) : "—"}
+                sub={taxBurden ? `${bn(taxBurden) ? `${nf(taxBurden.value)} % du PIB · ` : ""}Impôts et cotisations sociales · ${taxBurden.as_of}` : "Indisponible"}
               />
               <Kpi
                 label="Dépenses publiques"
-                value={spending ? `${nf(spending.value)} % du PIB` : "—"}
-                sub={spending ? `Administrations publiques · ${spending.as_of}` : "Indisponible"}
+                value={spending ? (bn(spending) ?? `${nf(spending.value)} % du PIB`) : "—"}
+                sub={spending ? `${bn(spending) ? `${nf(spending.value)} % du PIB · ` : ""}Administrations publiques · ${spending.as_of}` : "Indisponible"}
               />
             </div>
 
