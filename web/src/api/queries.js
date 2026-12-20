@@ -71,6 +71,10 @@ export function useSecurityDividends(symbol, { limit = 5 } = {}) {
   });
 }
 
+export function useBennerCycle() {
+  return useQuery({ queryKey: ["benner-cycle"], queryFn: () => apiFetch("/cycles/benner") });
+}
+
 export function useEnergyPrices() {
   return useQuery({ queryKey: ["energy-prices"], queryFn: () => apiFetch("/energy-prices") });
 }

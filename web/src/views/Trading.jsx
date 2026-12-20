@@ -1,10 +1,13 @@
+import BennerPanel from "../components/BennerPanel";
 import Cac40Panel from "../components/Cac40Panel";
-import { useStrategicReport } from "../api/queries";
+import { useBennerCycle, useStrategicReport } from "../api/queries";
 
-// Onglet "Trading" — valeurs du CAC 40, tirées du dernier rapport stratégique.
+// Onglet "Trading" — valeurs du CAC 40, tirées du dernier rapport stratégique,
+// et cycle de Benner en repère de long terme.
 // George ne passe AUCUN ordre.
 export default function Trading() {
   const latestReport = useStrategicReport(null);
+  const bennerCycle = useBennerCycle();
 
   return (
     <div className="h-full overflow-y-auto gd-scrollbar">
@@ -17,6 +20,7 @@ export default function Trading() {
         </div>
 
         <Cac40Panel query={latestReport} />
+        <BennerPanel query={bennerCycle} />
       </div>
     </div>
   );
