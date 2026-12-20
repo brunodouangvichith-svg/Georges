@@ -5,6 +5,7 @@ Pas de recherche vectorielle ici (voir `agents/reports.py` pour l'usage de
 pgvector, réservé aux rapports/notes longs, tâche 4 de la Phase 4)."""
 from __future__ import annotations
 
+import datetime
 import json
 import logging
 import re
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 from agents import company_knowledge, external_analysis, geopolitical_knowledge, jane_knowledge, macro_context, mistral_client, web_search
 from agents.context import security_snapshot
 from agents.george_veille import BIOFUEL_RENEWABLE_GAS_COMPANIES
+from engine.benner_cycle import benner_status
 from ingestion.models import CompanyFundamentals, Decision, PatternDetected, Security
 
 logger = logging.getLogger(__name__)
@@ -86,6 +88,19 @@ def _extract_taught_knowledge(question: str) -> str | None:
         return None
     content = content.strip()
     return content or None
+
+
+# Benner seulement, pas « cycle » seul (« cycle de l'acier » est une autre
+# question) ; « Brenner » est une orthographe fréquente.
+CYCLE_QUESTION = re.compile(r"\bcycles? d[e'] ?br?enner\b|\bbr?enner(['’]s)? cycle\b|\bbenner\b", re.IGNORECASE)
+
+
+def _benner_context(question: str) -> dict | None:
+    """Cycle de Benner, fourni seulement si la question le nomme : sinon le
+    modèle risquerait de le citer à propos d'un titre."""
+    if not CYCLE_QUESTION.search(question):
+        return None
+    return benner_status(datetime.date.today().year)
 
 
 def _requested_decision_type(question: str) -> str | None:
@@ -277,7 +292,8 @@ def answer_question(db: Session, question: str) -> str:
     # NLP fiable à cette échelle — accepté plutôt que d'ajouter une
     # heuristique fragile, même logique que le reste de ce module (voir la
     # note sur `mistral-small-latest` énumérant mal une longue liste).
-    if not snapshots and requested_type is not None:
+    cycle = _benner_context(question)
+    if not snapshots and requested_type is not None and cycle is None:
         return _format_opportunities(opportunities, requested_type)
 
     # Actualités récentes des titres suivis reconnus (`company_news_knowledge`,
@@ -309,7 +325,7 @@ def answer_question(db: Session, question: str) -> str:
     # recherche web (pas de clé, Tavily indisponible) dégrade vers une liste
     # vide, de même partout où elle est utilisée.
     web_results: list[dict] = []
-    if not snapshots:
+    if not snapshots and cycle is None:
         biofuel_company = _find_biofuel_company(question)
         if biofuel_company is not None:
             recent_news += [
@@ -349,7 +365,7 @@ def answer_question(db: Session, question: str) -> str:
     # question elle-même. Toute étape en échec (aucune entreprise trouvée,
     # aucun ticker résolu, aucun historique/figure) dégrade vers `None`.
     company_technical_analysis: dict | None = None
-    if not snapshots:
+    if not snapshots and cycle is None:
         company_name_for_analysis = biofuel_company or external_analysis.extract_company_name(question)
         if company_name_for_analysis is not None:
             ticker = external_analysis.resolve_ticker(company_name_for_analysis)
@@ -413,6 +429,7 @@ def answer_question(db: Session, question: str) -> str:
         "connaissances_apprises": learned_knowledge,
         "indicateurs_macro": macro_indicators,
         "actualites_geopolitiques": geopolitical_context,
+        "cycle_benner": cycle,
     }
     system_prompt = mistral_client.load_system_prompt("chat_system.txt")
     user_message = json.dumps(context, ensure_ascii=False)

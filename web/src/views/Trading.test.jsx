@@ -6,6 +6,7 @@ import Trading from "./Trading";
 
 vi.mock("../api/queries", () => ({
   useStrategicReport: vi.fn(),
+  useBennerCycle: vi.fn(() => ({ data: undefined, isLoading: true, isError: false })),
 }));
 
 import { useStrategicReport } from "../api/queries";
