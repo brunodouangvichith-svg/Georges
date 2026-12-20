@@ -52,7 +52,7 @@ function Chart({ cycle }) {
         ))}
         {year >= first && year <= last && (
           <g>
-            <line x1={x(year)} x2={x(year)} y1={24} y2={BOTTOM + 20} stroke="var(--text)" strokeDasharray="3 3" />
+            <line x1={x(year)} x2={x(year)} y1={TOP} y2={BOTTOM} stroke="var(--text)" strokeDasharray="3 3" />
             <text x={x(year)} y={HEIGHT - 4} fill="var(--text)" fontWeight="700">
               {year}
             </text>
